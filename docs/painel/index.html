@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPI_PNAD: painel da pobreza multidimensional no Brasil</title>
+<meta name="description" content="Explore a pobreza multidimensional no Brasil desde 1981 por estado, cor, arranjo domiciliar e outras características.">
+<script>
+// Antes de desenhar, para a página não piscar na cor errada
+try { const t = localStorage.getItem('mpi-tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) {}
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --plano: #f9f9f9; --sup: #ffffff; --tinta: #191919; --tinta2: #666666;
+  --grade: #e7e7e7; --eixo: #c2c2c2; --borda: rgba(11,11,11,.10); --lavagem: rgba(11,11,11,.05);
+  --s1: #257de0; --s2: #f47230; --mais: #ec4647; --menos: #257de0; --fundo: #a3a3a3;
+  --m1: #84b9f3; --m2: #519ced; --m3: #257de0; --m4: #1b64be; --m5: #0e3d7e; --vazio: #dedede;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+    --plano: #0b0b0b; --sup: #191919; --tinta: #efefef; --tinta2: #9c9c9c;
+    --grade: #303030; --eixo: #474747; --borda: rgba(255,255,255,.10); --lavagem: rgba(255,255,255,.07);
+    --s1: #338ced; --s2: #e76624; --mais: #eb6263; --menos: #338ced; --fundo: #7a7a7a;
+    --m1: #1757ac; --m2: #2370cd; --m3: #338ced; --m4: #6aabf1; --m5: #b6d5f8; --vazio: #3a3a3a;
+  }
+}
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --plano: #0b0b0b; --sup: #191919; --tinta: #efefef; --tinta2: #9c9c9c;
+  --grade: #303030; --eixo: #474747; --borda: rgba(255,255,255,.10); --lavagem: rgba(255,255,255,.07);
+  --s1: #338ced; --s2: #e76624; --mais: #eb6263; --menos: #338ced; --fundo: #7a7a7a;
+  --m1: #1757ac; --m2: #2370cd; --m3: #338ced; --m4: #6aabf1; --m5: #b6d5f8; --vazio: #3a3a3a;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--plano); color: var(--tinta); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header, footer { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 28px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; }
+h2 { font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; }
+h3 { font-size: 15px; font-weight: 600; margin: 0; }
+p { margin: 0 0 12px; max-width: 76ch; }
+main > div > .sec { max-width: 100ch; }
+a { color: inherit; text-underline-offset: 3px; }
+.sec { color: var(--tinta2); font-size: 14px; }
+.cartao .sec { max-width: 100ch; }
+.nota { margin-top: 14px; }
+.topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.menu { display: flex; gap: 22px; margin: 14px 0 0; font-size: 15px; }
+.menu a { text-decoration: none; color: var(--tinta2); padding: 6px 0; }
+.menu a:hover { color: var(--tinta); }
+.menu a[aria-current] { color: var(--tinta); font-weight: 600; }
+.abas { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 10px 0 22px; border-bottom: 1px solid var(--grade); }
+.abas button { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--tinta2); padding: 8px 0; min-height: 40px; cursor: pointer; margin-bottom: -1px; }
+.abas button:hover { color: var(--tinta); }
+.abas button[aria-selected="true"] { color: var(--tinta); font-weight: 600; border-bottom-color: var(--tinta); }
+.filtros { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0 0 14px; }
+.filtros label, .escolhas label { display: block; font-size: 13px; color: var(--tinta2); margin-bottom: 3px; }
+select { font: inherit; font-size: 15px; color: var(--tinta); background: var(--sup); border: 1px solid var(--eixo); border-radius: 8px; min-height: 40px; padding: 6px 8px; width: 100%; }
+select.ativo { border-color: var(--s1); box-shadow: inset 0 0 0 1px var(--s1); }
+.escolhas { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 10px 0 6px; }
+.escolhas > div { min-width: 150px; flex: 0 1 220px; }
+.barra-acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 18px; }
+.recorte { flex: 1 1 260px; font-size: 15px; }
+.botao { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 1px solid var(--eixo); border-radius: 8px; background: var(--sup); color: var(--tinta); text-decoration: none; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.botao:hover { background: var(--lavagem); }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.leituras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.cartao { background: var(--sup); border: 1px solid var(--borda); border-radius: 8px; padding: 20px; min-width: 0; }
+.leituras .cartao { padding: 14px 16px; }
+.leituras .valor { font-size: 26px; font-weight: 600; line-height: 1.25; margin: 2px 0; }
+.leituras .rot { font-size: 13px; color: var(--tinta2); }
+section { margin: 0 0 16px; }
+.duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--tinta2); margin: 10px 0 4px; }
+.legenda span { display: inline-flex; align-items: center; gap: 7px; }
+.legenda i { width: 13px; height: 13px; border-radius: 3px; display: inline-block; flex: none; }
+.legenda i.traco { height: 2px; width: 16px; }
+.legenda i.risco { height: 14px; width: 2px; border-radius: 0; }
+.graf svg { display: block; width: 100%; touch-action: pan-y; }
+.graf text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--tinta2); font-variant-numeric: tabular-nums; }
+.graf text.fim { fill: var(--tinta); font-weight: 600; }
+.mapa svg { display: block; width: 100%; max-width: 400px; height: auto; margin: 6px auto 0; }
+.mapa path { stroke: var(--sup); stroke-width: 1; cursor: pointer; }
+.mapa path.fora { opacity: .25; }
+.mapa path:hover, .mapa path:focus, .mapa path.escolhida { stroke: var(--tinta); stroke-width: 2; outline: none; }
+.linhas { display: grid; gap: 2px; margin-top: 12px; }
+.linhas.dupla { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; }
+.li { display: grid; grid-template-columns: 138px minmax(0, 1fr) 54px; gap: 12px; align-items: center; min-height: 34px; border-radius: 6px; font-size: 14px; }
+.li:hover { background: var(--lavagem); }
+.li > b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.li > b.sem { font-weight: 400; color: var(--tinta2); }
+.pista { position: relative; height: 18px; }
+.pista i { position: absolute; display: block; }
+.pista .b { top: 0; left: 0; height: 18px; border-radius: 0 4px 4px 0; background: var(--s1); }
+.pista .r { top: -3px; width: 2px; height: 24px; margin-left: -1px; background: var(--tinta); }
+.pista .g { top: 8.5px; left: 0; right: 0; height: 1px; background: var(--grade); }
+.pista .l { top: 8px; height: 2px; background: var(--eixo); }
+.pista .p { top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--sup); }
+.rolagem { overflow: auto; max-height: 520px; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--grade); white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--sup); font-weight: 600; color: var(--tinta2); z-index: 1; }
+th:first-child, td:first-child { text-align: left; }
+tr.dest td { font-weight: 600; }
+details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; min-height: 40px; display: flex; align-items: center; }
+summary::before { content: "+"; width: 18px; color: var(--tinta2); }
+details[open] > summary::before { content: "–"; }
+.parte { margin: 30px 0 14px; padding-top: 20px; border-top: 1px solid var(--grade); }
+.dica { position: fixed; z-index: 9; pointer-events: none; background: var(--sup); border: 1px solid var(--eixo); border-radius: 8px; padding: 9px 12px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.14); max-width: 290px; display: none; }
+.dica .t { color: var(--tinta2); margin-bottom: 3px; }
+.dica .l { display: flex; align-items: center; gap: 7px; }
+.dica .l i { width: 16px; height: 2px; border-radius: 2px; flex: none; }
+.dica b { font-weight: 600; font-variant-numeric: tabular-nums; }
+footer { padding: 24px 20px 48px; border-top: 1px solid var(--grade); margin-top: 24px; }
+@media (max-width: 760px) {
+  .duas, .linhas.dupla { grid-template-columns: minmax(0, 1fr); }
+  .filtros { grid-template-columns: 1fr 1fr; }
+  .cartao { padding: 16px 14px; }
+  .li { grid-template-columns: 112px minmax(0, 1fr) 48px; gap: 8px; font-size: 13px; }
+  .escolhas > div { flex: 1 1 140px; min-width: 0; }
+  table { font-size: 13px; }
+  th, td { padding: 7px 5px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="topo">
+    <h1>Pobreza multidimensional no Brasil (MPI_PNAD)</h1>
+    <button type="button" class="botao" id="tema">Modo escuro</button>
+  </div>
+  <nav class="menu" aria-label="Páginas"><a href="../">Resultados</a><a href="./" aria-current="page">Painel</a></nav>
+  <div class="abas" role="tablist" aria-label="Partes do painel">
+    <button type="button" role="tab" id="aba-explorar" aria-controls="explorar" aria-selected="true">Explorar</button>
+    <button type="button" role="tab" id="aba-modelos" aria-controls="modelos" aria-selected="false">Modelos</button>
+    <button type="button" role="tab" id="aba-niveis" aria-controls="niveis" aria-selected="false">Níveis de pobreza</button>
+  </div>
+</header>
+
+<main>
+  <p id="espera" role="status">Carregando os dados…</p>
+
+  <div id="explorar" role="tabpanel" aria-labelledby="aba-explorar" hidden>
+    <p class="sec">Resultados <strong>observados</strong> na pesquisa. Os filtros valem para a aba inteira. Para comparar grupos com as demais características iguais, use a aba Modelos.</p>
+    <div class="filtros" id="filtros"></div>
+    <div class="barra-acoes">
+      <div class="recorte" id="recorte" aria-live="polite"></div>
+      <button type="button" class="botao" id="limpar">Limpar filtros</button>
+      <button type="button" class="botao" id="copiar">Copiar link</button>
+      <button type="button" class="botao" id="baixar">Baixar CSV</button>
+    </div>
+    <p id="pouco" class="cartao" hidden></p>
+    <div id="blocos" hidden>
+      <div class="leituras" id="numeros"></div>
+      <section class="cartao">
+        <h2>Evolução</h2>
+        <p class="sec">% de domicílios pobres. Pontilhado: anos sem pesquisa comparável ou com poucas entrevistas.</p>
+        <div class="legenda" id="l-evo"></div>
+        <div class="graf" id="g-evo"></div>
+        <details><summary>Ver a tabela</summary><div class="rolagem"><table id="t-evo"></table></div></details>
+      </section>
+      <div class="duas">
+        <section class="cartao">
+          <h2>Estados</h2>
+          <p class="sec">% de domicílios pobres em <span class="ano"></span>. Clique em um estado para filtrar.</p>
+          <div class="legenda" id="l-mapa"></div>
+          <div class="mapa" id="g-mapa"></div>
+          <details><summary>Ver a tabela</summary><div class="rolagem"><table id="t-mapa"></table></div></details>
+        </section>
+        <section class="cartao">
+          <h2>Comparar grupos</h2>
+          <p class="sec">% de domicílios pobres em <span class="ano"></span>, dentro do recorte. O traço vertical marca o Brasil.</p>
+          <div class="escolhas"><div><label for="comparar">Comparar por</label><select id="comparar"></select></div></div>
+          <div class="linhas" id="g-comp"></div>
+        </section>
+      </div>
+      <section class="cartao">
+        <h2>Em que há mais privação?</h2>
+        <p class="sec">% dos domicílios com privação em cada indicador em <span class="ano"></span>, da maior para a menor.</p>
+        <div class="legenda" id="l-ind"></div>
+        <div class="linhas dupla" id="g-ind"></div>
+      </section>
+      <section class="cartao">
+        <h2>E se o corte fosse outro?</h2>
+        <p class="sec">% de domicílios pobres em <span class="ano"></span>, conforme o mínimo de privações exigido. O traço vertical marca o Brasil.</p>
+        <div class="linhas dupla" id="g-cortes"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="modelos" role="tabpanel" aria-labelledby="aba-modelos" hidden>
+    <p class="sec">Resultados <strong>estimados</strong>: comparam grupos como se as demais características fossem iguais. Mostram associação, e não causa. Por isso, diferem dos valores observados na aba Explorar.</p>
+    <section class="cartao">
+      <h2>Quem é pobre?</h2>
+      <p class="sec">% estimada de domicílios pobres em cada grupo e período.</p>
+      <div class="escolhas"><div><label for="m1-atr">Comparar por</label><select id="m1-atr"></select></div><div><label for="m1-des">Destacar</label><select id="m1-des"></select></div></div>
+      <div class="legenda" id="l-m1"></div>
+      <div class="graf" id="g-m1"></div>
+      <div class="rolagem"><table id="t-m1"></table></div>
+    </section>
+    <section class="cartao">
+      <h2>A desigualdade muda com a gravidade?</h2>
+      <p class="sec" id="s-m2"></p>
+      <div class="escolhas"><div><label for="m2-atr">Comparar por</label><select id="m2-atr"></select></div><div><label for="m2-per">Período</label><select id="m2-per"></select></div></div>
+      <div class="rolagem"><table id="t-m2"></table></div>
+      <p class="sec nota" id="n-m2"></p>
+    </section>
+    <section class="cartao">
+      <h2>Entre os pobres, quem acumula mais privações?</h2>
+      <p class="sec" id="s-m3"></p>
+      <div class="escolhas"><div><label for="m3-atr">Comparar por</label><select id="m3-atr"></select></div><div><label for="m3-per">Período</label><select id="m3-per"></select></div></div>
+      <div class="graf" id="g-m3"></div>
+    </section>
+    <section class="cartao">
+      <h2>Consulta por perfil</h2>
+      <p class="sec">% estimada para uma combinação de características, ao lado do que a pesquisa observou.</p>
+      <div class="filtros" id="f-perfil" style="margin-top:12px"></div>
+      <div class="rolagem"><table id="t-perfil"></table></div>
+      <p class="sec nota">A margem é de 95% e reflete só a amostra, e não a simplificação do modelo. Quando há muitas entrevistas, dê mais peso ao observado. Não é previsão para um domicílio específico.</p>
+    </section>
+    <h2 class="parte">Para pesquisadores</h2>
+    <section class="cartao">
+      <h2>Razões de chances e efeitos médios</h2>
+      <p class="sec" id="s-m5"></p>
+      <div class="escolhas">
+        <div><label for="m5-atr">Atributo</label><select id="m5-atr"></select></div><div><label for="m5-per">Período</label><select id="m5-per"></select></div>
+        <div><label for="m5-des">Desfecho</label><select id="m5-des"><option value="oficial">Ser pobre</option><option value="intensidade">Intensidade, entre os pobres</option></select></div>
+        <div><label for="m5-mod">Modelo</label><select id="m5-mod"><option value="principal">Principal</option><option value="com_escolaridade">Com escolaridade</option></select></div>
+      </div>
+      <div class="graf" id="g-m5"></div>
+      <p class="sec nota">Logit por período, com erros-padrão agrupados pela unidade primária de amostragem (PSU). Margens de 95%.</p>
+    </section>
+  </div>
+
+  <div id="niveis" role="tabpanel" aria-labelledby="aba-niveis" hidden>
+    <p class="sec">Os domicílios foram reunidos em grupos com privações parecidas. Os níveis vão do menos ao mais pobre e significam o mesmo em todos os anos. São <strong>faixas de uma escala</strong>, e não tipos bem separados.</p>
+    <div class="filtros" id="f-niveis"></div>
+    <section class="cartao">
+      <h2>O que caracteriza cada nível</h2>
+      <p class="sec">Privação média em cada dimensão, em % do máximo possível. Vale para toda a série e não muda com os filtros.</p>
+      <div class="rolagem"><table id="t-n1"></table></div>
+    </section>
+    <section class="cartao">
+      <h2>Como os domicílios se distribuem</h2>
+      <p class="sec" id="s-n2"></p>
+      <div class="legenda" id="l-n2"></div>
+      <div class="graf" id="g-n2"></div>
+      <details><summary>Ver a tabela</summary><div class="rolagem"><table id="t-n2"></table></div></details>
+    </section>
+    <section class="cartao">
+      <h2>Quem está em cada nível</h2>
+      <p class="sec">Composição de cada nível, em % dos seus domicílios, dentro do recorte.</p>
+      <div class="escolhas"><div><label for="n3-atr">Composição por</label><select id="n3-atr"></select></div><div><label for="n3-per">Período</label><select id="n3-per"></select></div></div>
+      <div class="rolagem"><table id="t-n3"></table></div>
+    </section>
+    <h2 class="parte">Para pesquisadores</h2>
+    <div class="duas">
+      <section class="cartao">
+        <h2>Qualidade do agrupamento</h2>
+        <p class="sec">Ward ponderado pelo número de domicílios. Silhueta perto de 1 indica grupos bem separados; perto de 0, fronteiras difusas.</p>
+        <div class="rolagem"><table id="t-n4"></table></div>
+      </section>
+      <section class="cartao">
+        <h2>Como os níveis se juntam</h2>
+        <p class="sec">Dendrograma a partir de oito níveis. Quanto mais alta a junção, mais diferentes eram os grupos.</p>
+        <div class="graf" id="g-n5"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="sec">
+  <p>Pier Francesco De Maria. Edição de <span id="edicao"></span>. Fonte: PNAD (1981–2015) e PNAD Contínua, visita 1 (2016–<span id="ultimo"></span>), IBGE. Elaboração própria. <a href="https://github.com/dpierf/MPI_PNAD/blob/master/METODOLOGIA.md">Metodologia</a>.</p>
+</footer>
+<div class="dica" id="dica" role="status"></div>
+<script src="../mapa_uf.js"></script>
+<script src="painel_dados.js"></script>
+<script src="painel.js"></script>
+</body>
+</html>

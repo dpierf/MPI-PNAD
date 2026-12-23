@@ -53,6 +53,7 @@ data/
 
 # Resultados pesados, recriados pelo pipeline
 output/models/
+output/modelos/
 output/graphs/
 output/figures/
 

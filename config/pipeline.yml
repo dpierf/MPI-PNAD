@@ -27,9 +27,10 @@ etapas:
   indice: true      # calcula os indicadores e o MPI-LA, um domicílio por linha
   resumo: true      # tabelas de resultado
   pagina: true      # dados da página do GitHub (docs/)
+  modelos: true     # quem é pobre, em que gravidade e com que intensidade
+  clusters: true    # níveis de pobreza (agrupamento dos domicílios)
+  painel: true      # dados do painel (docs/painel/), a partir dos modelos e clusters
   graficos: false   # figuras da análise descritiva
-  modelos: false    # logit, quantílica e ZOIB (demorado)
-  clusters: false   # perfis de domicílio (em revisão: ainda não disponível)
 
 
 # --- Índice -------------------------------------------------------------------
@@ -57,8 +58,9 @@ pastas:
   filtrado: data/03_filtered
   tabelas: output/tables
   graficos: output/figures
-  modelos: output/models
+  modelos: output/modelos
   pagina: docs
+  painel: docs/painel
   logs: logs
 
 arquivos:

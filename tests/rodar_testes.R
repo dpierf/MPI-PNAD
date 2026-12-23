@@ -226,6 +226,49 @@ testar('variável ausente ou trocada bloqueia',     'BLOQUEIO' %in% grav(NULL) &
 testar('mudança só de redação é aviso',            identical(unique(grav(variavel('1' = 'Branca (cor)', '2' = 'Preta', '3' = 'Amarela', '4' = 'Parda, segundo o morador'))), 'AVISO'))
 
 
+# --- 7. Modelos e níveis de pobreza ------------------------------------------------
+
+# 3.000 domicílios sorteados, com pesos e PSUs. A conta em células é comparada à do R, linha a linha
+set.seed(186)
+AM <- data.table::data.table(a = factor(sample(1:3, 3000, TRUE)), b = factor(sample(1:2, 3000, TRUE)), peso = runif(3000, 1, 5), psu = sample(80, 3000, TRUE))
+AM[, `:=`(s = round(runif(.N) * 54) / 54, y = rbinom(.N, 1, plogis(-1 + .8 * (a == 2) + .5 * (b == 2))))]
+AM[, celula := .GRP, by = .(a, b)]
+celulas <- function(v) { d <- data.table::copy(AM)[, `:=`(todos = peso, alvo = peso * get(v))]; list(
+  cel = d[, .(a = a[1], b = b[1], todos = sum(todos), alvo = sum(alvo)), by = celula], psu = d[, .(todos = sum(todos), alvo = sum(alvo)), by = .(psu, celula)]) }
+for (v in c('y', 's')) testar(paste('logit em células igual ao do R, com erro-padrão por PSU:', if (v == 'y') 'binário' else 'fracionário'), {
+  x <- celulas(v); aj <- mpi$.ajustar_logit(~ a + b, x$cel, x$psu, 'alvo')
+  g <- glm(reformulate(c('a', 'b'), v), quasibinomial, AM, weights = peso, control = list(epsilon = 1e-12)); X <- model.matrix(g); p <- fitted(g)
+  B <- solve(crossprod(X, X * (AM$peso * p * (1 - p)))); G <- rowsum(X * (AM$peso * (AM[[v]] - p)), AM$psu); n <- nrow(G)
+  aj$convergiu && max(abs(aj$b - coef(g))) < 1e-6 && max(abs(aj$V / (B %*% crossprod(G) %*% B * n / (n - 1)) - 1)) < 1e-4 })
+testar('categoria sem nenhum caso não derruba o modelo nem é mostrada', {
+  x <- celulas('y'); x$cel[a == 3, alvo := 0]; x$psu[celula %in% x$cel[a == 3]$celula, alvo := 0]
+  t <- mpi$.tabela_coeficientes(mpi$.ajustar_logit(~ a + b, x$cel, x$psu, 'alvo')); is.na(t[termo == 'a3']$coef) && !is.na(t[termo == 'a2']$coef) })
+testar('no Ward, peso 2 equivale a dois grupos iguais', {
+  z <- matrix(runif(60), 20); w <- rep(1:2, 10); i <- rep(1:20, w)
+  um <- cutree(mpi$.ward_ponderado(z, w), 4)[i]; dois <- cutree(mpi$.ward_ponderado(z[i, ], rep(1, 30)), 4); all(rowSums(table(um, dois) > 0) == 1) })
+testar('níveis numerados do menos ao mais pobre', identical(mpi$.ordenar_niveis(c(1, 1, 2, 3), c(.5, .5, .1, .9), rep(1, 4)), c(2L, 2L, 1L, 3L)))
+testar('níveis explicam entre 0 e 100% das diferenças', { z <- matrix(runif(40), 20); e <- mpi$.explicado(z, rep(1, 20), 1:20); abs(e - 1) < 1e-9 && abs(mpi$.explicado(z, rep(1, 20), rep(1, 20))) < 1e-9 })
+
+
+# --- 8. Dados do painel -----------------------------------------------------------
+
+# 900 domicílios sorteados em dois estados e dois anos
+PN <- data.table::data.table(ano = sample(c(1995L, 2025L), 900, TRUE), uf = sample(c('AC', 'SP'), 900, TRUE), setor_dec = sample(1:2, 900, TRUE), area_dec = 1L,
+                             raca = sample(c(1:3, 9L), 900, TRUE), arranjo_full = sample(c(11L, 42L), 900, TRUE), peso = runif(900, 100, 900), rpc_real = runif(900, 0, 3000))
+PN[, `:=`(regiao = mpi$.REGIAO[uf], rpc_real = replace(rpc_real, 1:5, NA))]
+for (v in names(mpi$.w_pnad)) PN[, (v) := rbinom(.N, 1, .3)]
+PN[, score := as.numeric(as.matrix(.SD) %*% mpi$.w_pnad), .SDcols = names(mpi$.w_pnad)]
+SR <- mpi$.somas_recortes(data.table::copy(PN), c(.1, .25, .5))
+recorte <- function(...) { f <- utils::modifyList(list(lugar = 0, setor = 0, area = 0, cor = 0, arranjo = 0, sexo = 0), list(...)); SR$dados[ano == 2025 & Reduce(`&`, Map(function(k, v) SR$dados[[k]] == v, names(f), f))] }
+testar('painel só publica recortes com 30 entrevistas ou mais, e nunca cor não definida', min(SR$dados$n) >= 30 && !9 %in% SR$dados$cor)
+testar('recorte do painel igual à conta direta', {
+  r <- recorte(lugar = 12, setor = 1, arranjo = 4); y <- PN[ano == 2025 & uf == 'SP' & setor_dec == 1 & arranjo_full == 42]
+  nrow(r) == 1 && r$n == nrow(y) && abs(r$h2 / r$peso - weighted.mean(y$score >= .25 - 1e-9, y$peso)) < 1e-9 && abs(r$V1 / r$peso - weighted.mean(y$V1, y$peso)) < 1e-9 })
+testar('total do painel inclui quem não tem cor definida; renda ignora os vazios', {
+  r <- recorte(); y <- PN[ano == 2025]; r$n == nrow(y) && abs(r$renda / r$peso_renda - weighted.mean(y$rpc_real, y$peso, na.rm = TRUE)) < 1e-6 })
+testar('valor que não cabe no arquivo interrompe', erra(mpi$.gravar_colunas(data.frame(x = 200), c(x = 1), tempfile())) && erra(mpi$.gravar_colunas(data.frame(x = NA), c(x = 2), tempfile())))
+
+
 # --- Resultado ------------------------------------------------------------------
 
 message('[TESTES] ', TOTAL, ' testes, ', length(FALHAS), ' falha(s)')

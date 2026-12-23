@@ -177,7 +177,59 @@ No MPI, a queda de 1986 é menor que na renda, porque moradia, serviços e escol
 
 ---
 
-## 10. Relação com a dissertação
+## 10. Modelos
+
+Os modelos mostram quais características estão **associadas** à pobreza, com as demais iguais. Não indicam causa. Cada período tem os seus: 1981–1993, 1995–2002, 2003–2007, 2008–2014, 2015–2018 e 2019 em diante.
+
+| Pergunta | Modelo |
+|---|---|
+| Quem é pobre? | Logit para score de 25% ou mais (modelo principal) |
+| A desigualdade muda com a gravidade? | O mesmo logit em vários cortes: alguma privação, 10%, 20%, 25%, 33%, 40% e 50% (regressão de distribuição) |
+| Entre os pobres, quem acumula mais? | Logit fracionário do score, só entre os domicílios pobres |
+
+**Características:** arranjo por sexo da referência, região, situação urbana ou rural, área metropolitana, cor ou raça, faixa de idade da pessoa de referência e presença de agregados.
+
+**O que levar em conta:**
+
+- **A escolaridade fica fora do modelo principal**, porque já faz parte do índice. Uma segunda versão a inclui. Com ela, a razão de chances de pretos em relação a brancos em 2019–2025 cai de 1,63 para 1,27.
+- **Domicílios sem cor definida não entram.** Por isso, os modelos do primeiro período não usam 1981 nem 1983 a 1985.
+- **Erros-padrão** são agrupados pela unidade primária de amostragem. Os estratos não são usados, o que tende a deixar as margens um pouco maiores.
+- **As porcentagens estimadas** supõem que todos os domicílios do período tivessem aquela característica, mantendo o resto como é.
+
+### Estimativa por perfil
+
+Para cada combinação de características que existe na pesquisa, há uma porcentagem estimada, com margem, ao lado da observada. Esse modelo inclui combinações de arranjo com idade e situação, e de região com situação e área. Nas combinações com 300 entrevistas ou mais, o erro médio é de 2,2 pontos no corte de 25%.
+
+**A margem reflete só a amostra, e não a simplificação do modelo.** Nessas combinações, a porcentagem observada fica dentro dela em apenas 26% dos casos. Por isso, as duas devem ser lidas juntas.
+
+---
+
+## 11. Níveis de pobreza
+
+Os domicílios são reunidos em 2.427 grupos, por período, UF, situação, área e arranjo. Os grupos com privações parecidas nas cinco dimensões são juntados pelo método de Ward, em que cada grupo pesa conforme o número de domicílios.
+
+Com quatro níveis, o agrupamento explica 77% das diferenças entre os grupos:
+
+| Nível | % dos domicílios | % de pobres |
+|---|---|---|
+| 1 | 39 | 11 |
+| 2 | 39 | 32 |
+| 3 | 15 | 66 |
+| 4 | 8 | 92 |
+
+São **faixas de uma escala**, e não tipos bem separados: a silhueta média é de 0,23, um valor baixo. Os níveis são calculados uma única vez para toda a série, para que o nível 1 signifique o mesmo em qualquer ano.
+
+---
+
+## 12. Painel
+
+O painel mostra resultados já calculados, e não microdados. Só são publicados recortes com **30 entrevistas ou mais**. A intensidade aparece quando há ao menos 30 domicílios pobres no recorte.
+
+A aba Explorar traz valores **observados**. A aba Modelos traz valores **estimados**, com as demais características iguais. Por isso, os dois não coincidem.
+
+---
+
+## 13. Relação com a dissertação
 
 O projeto atualiza e amplia a dissertação de mestrado do autor (Maria, 2016), que cobria de 1995 a 2014. **Os resultados não são diretamente comparáveis:**
 
@@ -187,7 +239,7 @@ O projeto atualiza e amplia a dissertação de mestrado do autor (Maria, 2016), 
 
 ---
 
-## 11. Limitações
+## 14. Limitações
 
 - O índice mede privações, e não suas causas.
 - Privações dentro do domicílio, como as diferenças entre homens e mulheres da mesma casa, não aparecem.

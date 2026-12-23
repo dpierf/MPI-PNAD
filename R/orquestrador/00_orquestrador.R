@@ -2,7 +2,7 @@
 # MPI_PNAD: orquestrador
 #
 # Lê a configuração, carrega as funções do projeto e roda as etapas em ordem. Se a coleta,
-# o índice ou o resumo falhar, as seguintes não rodam. Página, gráficos, modelos e clusters são
+# o índice ou o resumo falhar, as seguintes não rodam. Página, painel, gráficos, modelos e clusters são
 # independentes entre si: a falha de um não impede os outros.
 # ==============================================================================
 
@@ -17,7 +17,7 @@ ARQUIVOS_CALCULO <- c(
   'processamento/03_moradores.R', 'processamento/04_domicilios.R',
   'processamento/05_indice.R', 'processamento/06_resumo.R',
   'resultados/07_graficos.R', 'resultados/08_modelos.R', 'resultados/09_clusters.R',
-  'resultados/11_pagina.R'
+  'resultados/11_pagina.R', 'resultados/12_painel.R'
 )
 
 PACOTES <- c(
@@ -25,7 +25,7 @@ PACOTES <- c(
   'here', 'jsonlite', 'PNADcIBGE', 'purrr', 'rbcb', 'readxl', 'stringr', 'tibble', 'tidyr', 'yaml'
 )
 PACOTES_GRAFICOS <- c('geobr', 'ggplot2', 'ggrepel', 'gt', 'progressr', 'RColorBrewer', 'scales', 'sf', 'showtext', 'sysfonts')
-PACOTES_MODELOS  <- c('gamlss', 'gamlss.dist', 'quantreg', 'sandwich')
+PACOTES_MODELOS  <- c('cluster', 'Matrix')
 
 
 # --- Configuração -------------------------------------------------------------
@@ -197,6 +197,13 @@ etapa_pagina <- function(cfg) {
   paste('dados da página atualizados em', cfg$pastas$pagina)
 }
 
+# Usa o que as etapas modelos e clusters gravaram
+etapa_painel <- function(cfg) {
+  base <- ler_base(cfg, c('ano', 'regiao', 'uf', 'setor_dec', 'area_dec', 'raca', 'arranjo_full', 'peso', 'score', 'rpc_real', names(.w_pnad)))
+  r <- gerar_painel(base, k = cfg$corte_k, ks = cfg$cortes_sensibilidade, dir_modelos = cfg$pastas$modelos, dir_out = cfg$pastas$painel)
+  paste(format(r$linhas, big.mark = '.', decimal.mark = ','), 'recortes gravados em', cfg$pastas$painel)
+}
+
 etapa_graficos <- function(cfg) {
   exigir_pacotes(PACOTES_GRAFICOS)
   base <- ler_base(cfg, c('ano', 'uf', 'arranjo_full', 'peso', 'score', names(.w_pnad)))
@@ -206,18 +213,22 @@ etapa_graficos <- function(cfg) {
 
 etapa_modelos <- function(cfg) {
   exigir_pacotes(PACOTES_MODELOS)
-  models_mpi(ler_base(cfg), output_dir = cfg$pastas$modelos, cutoff_k = cfg$corte_k)
+  base <- ler_base(cfg, c('periodo', 'regiao', 'setor_dec', 'area_dec', 'raca', 'idade', 'escol', 'arranjo_full', 'agregados', 'psu', 'peso', 'score'))
+  models_mpi(base, output_dir = cfg$pastas$modelos, k = cfg$corte_k, ks = cfg$cortes_sensibilidade)
   paste('modelos em', cfg$pastas$modelos)
 }
 
-# As distâncias entre grupos ainda são distorcidas pelo peso populacional: a etapa só volta
-# depois de corrigida
-etapa_clusters <- function(cfg) stop('etapa em revisão, ainda não disponível')
+etapa_clusters <- function(cfg) {
+  exigir_pacotes(PACOTES_MODELOS)
+  base <- ler_base(cfg, c('periodo', 'regiao', 'uf', 'setor_dec', 'area_dec', 'arranjo_full', 'peso', 'score', names(.w_pnad)))
+  r <- cluster_mpi(base, output_dir = cfg$pastas$modelos, k = cfg$corte_k)
+  paste(nrow(r$grupos), 'grupos de domicílios classificados; resultados em', cfg$pastas$modelos)
+}
 
 
 # --- Execução -----------------------------------------------------------------
 
-ETAPAS         <- c('testes', 'coleta', 'indice', 'resumo', 'pagina', 'graficos', 'modelos', 'clusters')
+ETAPAS         <- c('testes', 'coleta', 'indice', 'resumo', 'pagina', 'modelos', 'clusters', 'painel', 'graficos')
 INDISPENSAVEIS <- c('testes', 'coleta', 'indice', 'resumo')
 
 executar_pipeline <- function(cfg) {

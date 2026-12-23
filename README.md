@@ -1,6 +1,6 @@
 # MPI_PNAD: pobreza multidimensional no Brasil
 
-**[Resultados](https://dpierf.github.io/MPI_PNAD/)** · **[Metodologia](METODOLOGIA.md)** · **[Uso anual](#uso-anual)** · **[Como citar](#como-citar)**
+**[Resultados](https://dpierf.github.io/MPI_PNAD/)** · **[Painel](https://dpierf.github.io/MPI_PNAD/painel/)** · **[Metodologia](METODOLOGIA.md)** · **[Uso anual](#uso-anual)** · **[Como citar](#como-citar)**
 
 Calcula e acompanha a pobreza multidimensional nos domicílios brasileiros desde 1981, com os microdados da PNAD e da PNAD Contínua, do IBGE. O índice é o **MPI-LA** (Santos *et al.*, 2015), adaptado para que os 39 anos da série sejam comparáveis.
 
@@ -19,7 +19,7 @@ O projeto é um *pipeline* em R, executado uma vez por ano, quando o IBGE divulg
 
 As regras, as adaptações entre os anos e as limitações estão em **[METODOLOGIA.md](METODOLOGIA.md)**.
 
-Há também um [painel interativo](https://huggingface.co/spaces/dpierf/mpi-pnad), **ainda com os números e as regras anteriores**. Ele será atualizado.
+O **[painel](https://dpierf.github.io/MPI_PNAD/painel/)** permite escolher recortes por estado, ano, cor, arranjo e outras características, e traz os modelos e os níveis de pobreza. Ele substitui o [painel anterior](https://huggingface.co/spaces/dpierf/mpi-pnad), que tem números e regras antigos.
 
 ---
 
@@ -37,7 +37,7 @@ Há também um [painel interativo](https://huggingface.co/spaces/dpierf/mpi-pnad
 2. Em `config/pipeline.yml`, informe o ano divulgado. Exemplo: `ano_novo: 2026`.
 3. Rode `R/rodar_pipeline.R`.
 4. Leia o relatório em `logs/`, na pasta com a data da execução.
-5. Abra `docs/index.html` e confira a página, inclusive as ressalvas escritas, que não mudam sozinhas.
+5. Abra `docs/index.html` e confira a página, inclusive as ressalvas escritas, que não mudam sozinhas. O painel só abre por um servidor; para vê-lo antes de publicar, instale o pacote `servr` e rode `servr::httd('docs')` no R.
 6. Envie as mudanças ao GitHub. A página é atualizada em seguida.
 
 Antes de calcular, o pipeline **compara o dicionário do ano novo com o do ano anterior**. Se o IBGE mudou algum código que afeta o índice, ele para e lista as mudanças. Depois de ajustar o que for preciso em `R/comum/comum.R`, inclua o ano em `dicionario_conferido` e rode de novo.
@@ -67,8 +67,9 @@ Cada etapa é ligada ou desligada em `config/pipeline.yml`.
 | `resumo` | Grava a tabela por ano e avisa se algum ano já publicado mudou | ligada |
 | `pagina` | Atualiza os dados da página em `docs/` | ligada |
 | `graficos` | Gera as figuras da análise descritiva em `output/figures` | desligada |
-| `modelos` | Estima os modelos estatísticos | desligada, em revisão |
-| `clusters` | Agrupa perfis de domicílio | indisponível, em revisão |
+| `modelos` | Estima quem é pobre, em que gravidade e com que intensidade | ligada |
+| `clusters` | Agrupa os domicílios em níveis de pobreza | ligada |
+| `painel` | Atualiza os dados do painel em `docs/painel/`, a partir das duas anteriores | ligada |
 
 Se uma das quatro primeiras falhar, as seguintes não rodam. As demais são independentes entre si.
 
@@ -95,6 +96,9 @@ install.packages(c(
   'here', 'jsonlite', 'PNADcIBGE', 'purrr', 'rbcb', 'readxl', 'stringr', 'tibble', 'tidyr', 'yaml'
 ))
 
+# Só para os modelos e os níveis de pobreza (já vêm com o R)
+install.packages(c('cluster', 'Matrix'))
+
 # Só para as figuras
 install.packages(c('geobr', 'ggplot2', 'ggrepel', 'gt', 'progressr', 'RColorBrewer', 'scales', 'sf', 'showtext', 'sysfonts'))
 ```
@@ -116,14 +120,14 @@ MPI_PNAD/
 │   ├── comum/comum.R              # variáveis e códigos de cada ano, pesos, linha de renda
 │   ├── coleta/                    # 00 a 02: IBGE, download e leitura
 │   ├── processamento/             # 03 a 06: moradores, domicílios, índice e resumo
-│   ├── resultados/                # 07 a 09 e 11: figuras, modelos, clusters e página
-│   └── painel/                    # 10: painel interativo, a revisar
+│   ├── resultados/                # 07 a 09, 11 e 12: figuras, modelos, clusters, página e painel
+│   └── painel/                    # 10: painel anterior (Shiny), guardado como referência
 ├── tests/rodar_testes.R           # testes das regras
-├── docs/                          # página de resultados
+├── docs/                          # página de resultados e, em painel/, o painel
 ├── output/tables/                 # tabela-resumo por ano
 ├── exemplos/                      # uso dos resultados com um modelo de linguagem
 ├── METODOLOGIA.md
-└── data/, logs/, output/figures/  # criadas pelo pipeline, fora do repositório
+└── data/, logs/, output/figures/, output/modelos/  # criadas pelo pipeline, fora do repositório
 ```
 
 O repositório traz só código e resultados agregados. Microdados e bases por domicílio ficam em `data/`, fora do GitHub.

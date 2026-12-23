@@ -64,6 +64,10 @@
   P1 = 2/27, P2 = 1/27
 )
 
+# Indicadores de cada dimensão
+.DIMENSOES <- list(moradia = c('D1', 'D2', 'D3'), servicos = c('B1', 'B2', 'B3', 'B4'), padrao = c('V1', 'V2'),
+                   educacao = c('E1', 'E2', 'E3'), protecao = c('P1', 'P2'))
+
 # Códigos de UF: próprios da PNAD até 1990, e os do IBGE a partir de 1992
 .uf_pnad_antiga <- c(
   '71' = 'RO', '72' = 'AC', '73' = 'AM', '74' = 'RR', '75' = 'PA', '76' = 'AP',
