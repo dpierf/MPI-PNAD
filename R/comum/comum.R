@@ -1,5 +1,5 @@
 # ==============================================================================
-# MPI_PNAD - Funções e tabelas comuns
+# MPI-PNAD - Funções e tabelas comuns
 #
 # Reúne o que é usado por mais de um script:
 #   1. Tabelas de referência (salário mínimo, pesos, UFs)

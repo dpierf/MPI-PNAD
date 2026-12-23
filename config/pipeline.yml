@@ -1,5 +1,5 @@
 # ==============================================================================
-# MPI_PNAD - Configuração do pipeline
+# MPI-PNAD - Configuração do pipeline
 #
 # É o único arquivo a editar no uso anual. Depois, rode R/rodar_pipeline.R.
 #   ~  quer dizer "nenhum";  []  quer dizer "lista vazia"

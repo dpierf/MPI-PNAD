@@ -1,5 +1,5 @@
 # ==============================================================================
-# MPI_PNAD: painel completo (Shiny)
+# MPI-PNAD: painel completo (Shiny)
 #
 # Ainda usa a base e as regras anteriores. Será revisto e hospedado numa etapa própria;
 # não faz parte do pipeline anual.

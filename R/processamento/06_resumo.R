@@ -1,3 +1,27 @@
+# Atualiza a tabela de resultados do README, entre as marcas resultados:inicio e resultados:fim
+#   resumo: tabela por ano no corte oficial; arquivo: caminho do README
+# Devolve: TRUE se a tabela mudou
+atualizar_readme <- function(resumo, arquivo) {
+  if (!file.exists(arquivo)) return(FALSE)
+  bruto  <- readChar(arquivo, file.size(arquivo), useBytes = TRUE)
+  Encoding(bruto) <- 'UTF-8'
+  quebra <- if (grepl('\r\n', bruto, fixed = TRUE)) '\r\n' else '\n'
+  linhas <- strsplit(bruto, quebra, fixed = TRUE)[[1]]
+  marcas <- c(grep('<!-- resultados:inicio', linhas, fixed = TRUE), grep('<!-- resultados:fim', linhas, fixed = TRUE))
+  if (length(marcas) != 2 || marcas[1] > marcas[2]) stop('README sem as marcas da tabela de resultados')
+
+  anos <- unique(c(intersect(c(1981, 1995, 2005, 2015), resumo$ano), max(resumo$ano)))
+  r    <- resumo[match(anos, resumo$ano), ]
+  virgula <- function(x, casas) formatC(x, format = 'f', digits = casas, decimal.mark = ',')
+  linha   <- function(x) paste0('| ', paste(x, collapse = ' | '), ' |')
+  tabela  <- c(paste0('| ', linha(anos)), paste0('|', strrep('---|', length(anos) + 1)),
+               linha(c('Domicílios pobres (H)', paste0(virgula(100 * r$H, 1), '%'))), linha(c('Índice (MPI)', virgula(r$MPI, 3))))
+  novas <- c(linhas[seq_len(marcas[1])], tabela, linhas[marcas[2]:length(linhas)])
+  if (identical(enc2utf8(novas), enc2utf8(linhas))) return(FALSE)
+  writeBin(charToRaw(enc2utf8(paste0(paste(novas, collapse = quebra), quebra))), arquivo)
+  TRUE
+}
+
 # Cria tabela-resumo dos resultados do MPI-LA, conforme parametros indicados
 #   dt: Banco de dados que foi carregado, pelo usuario, ao ler o arquivo `pnad_completa.parquet`
 #   grupos: Nome dos atributos (default = 'ano') pelos quais serao feitas as analises segmentadas

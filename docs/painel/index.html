@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MPI_PNAD: painel da pobreza multidimensional no Brasil</title>
+<title>MPI-PNAD: painel da pobreza multidimensional no Brasil</title>
 <meta name="description" content="Explore a pobreza multidimensional no Brasil desde 1981 por estado, cor, arranjo domiciliar e outras características.">
 <script>
 // Antes de desenhar, para a página não piscar na cor errada
@@ -37,7 +37,7 @@ try { const t = localStorage.getItem('mpi-tema'); if (t) document.documentElemen
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--plano); color: var(--tinta); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
 main, header, footer { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-header { padding-top: 28px; }
+header { padding-top: 40px; }
 h1 { font-size: 20px; font-weight: 600; margin: 0; }
 h2 { font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; }
 h3 { font-size: 15px; font-weight: 600; margin: 0; }
@@ -48,10 +48,11 @@ a { color: inherit; text-underline-offset: 3px; }
 .cartao .sec { max-width: 100ch; }
 .nota { margin-top: 14px; }
 .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.menu { display: flex; gap: 22px; margin: 14px 0 0; font-size: 15px; }
-.menu a { text-decoration: none; color: var(--tinta2); padding: 6px 0; }
-.menu a:hover { color: var(--tinta); }
-.menu a[aria-current] { color: var(--tinta); font-weight: 600; }
+.menu { display: inline-flex; margin: 18px 0 0; border: 1px solid var(--tinta); border-radius: 8px; overflow: hidden; background: var(--sup); }
+.menu a { display: flex; align-items: center; min-height: 44px; padding: 8px 22px; font-size: 16px; font-weight: 600; text-decoration: none; color: var(--tinta); }
+.menu a:hover { background: var(--lavagem); }
+.menu a[aria-current] { background: var(--tinta); color: var(--sup); }
+.menu a:focus-visible { outline-offset: -4px; }
 .abas { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 10px 0 22px; border-bottom: 1px solid var(--grade); }
 .abas button { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--tinta2); padding: 8px 0; min-height: 40px; cursor: pointer; margin-bottom: -1px; }
 .abas button:hover { color: var(--tinta); }
@@ -130,7 +131,7 @@ footer { padding: 24px 20px 48px; border-top: 1px solid var(--grade); margin-top
 <body>
 <header>
   <div class="topo">
-    <h1>Pobreza multidimensional no Brasil (MPI_PNAD)</h1>
+    <h1>Pobreza multidimensional no Brasil (MPI-PNAD)</h1>
     <button type="button" class="botao" id="tema">Modo escuro</button>
   </div>
   <nav class="menu" aria-label="Páginas"><a href="../">Resultados</a><a href="./" aria-current="page">Painel</a></nav>
@@ -274,7 +275,7 @@ footer { padding: 24px 20px 48px; border-top: 1px solid var(--grade); margin-top
 </main>
 
 <footer class="sec">
-  <p>Pier Francesco De Maria. Edição de <span id="edicao"></span>. Fonte: PNAD (1981–2015) e PNAD Contínua, visita 1 (2016–<span id="ultimo"></span>), IBGE. Elaboração própria. <a href="https://github.com/dpierf/MPI_PNAD/blob/master/METODOLOGIA.md">Metodologia</a>.</p>
+  <p>Pier Francesco De Maria. Edição de <span id="edicao"></span>. Fonte: PNAD (1981–2015) e PNAD Contínua, visita 1 (2016–<span id="ultimo"></span>), IBGE. Elaboração própria. <a href="https://github.com/dpierf/MPI-PNAD/blob/master/METODOLOGIA.md">Metodologia</a>.</p>
 </footer>
 <div class="dica" id="dica" role="status"></div>
 <script src="../mapa_uf.js"></script>

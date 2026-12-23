@@ -1,6 +1,6 @@
-# Metodologia do MPI_PNAD
+# Metodologia do MPI-PNAD
 
-Este documento descreve como o índice é calculado, o que foi adaptado e quais são os limites dos resultados. As regras em código estão em `R/comum/comum.R` (variáveis e códigos de cada ano) e `R/processamento/` (cálculo). Os resultados estão em [dpierf.github.io/MPI_PNAD](https://dpierf.github.io/MPI_PNAD/).
+Este documento descreve como o índice é calculado, o que foi adaptado e quais são os limites dos resultados. As regras em código estão em `R/comum/comum.R` (variáveis e códigos de cada ano) e `R/processamento/` (cálculo). Os resultados estão em [dpierf.github.io/MPI-PNAD](https://dpierf.github.io/MPI-PNAD/).
 
 ---
 
@@ -58,6 +58,8 @@ Duas situações têm regra própria. Sem ninguém de 20 anos ou mais, não há 
 | **Emprego e proteção social** (1/9) | Emprego (P1) | 2/27 | Alguém de 15 a 65 anos está sem trabalho, fora da força de trabalho ou trabalha sem remuneração |
 | | Proteção (P2) | 1/27 | Ninguém de 16 anos ou mais contribui para a previdência nem recebe aposentadoria ou pensão |
 
+Fonte: adaptado de Santos *et al.* (2015, Tabela 2, p. 7-8, e errata) e de Maria (2016, Quadro 2, p. 141-142).
+
 ### Variáveis usadas em cada período
 
 O IBGE muda nomes e códigos entre os anos. As variáveis abaixo foram conferidas nos dicionários de cada ano, e os códigos estão em `.dicionario()`, no `comum.R`.
@@ -96,15 +98,18 @@ A linha é **metade do salário mínimo real médio de 2012 a 2019**: R$ 684,21 
 
 ## 5. O que muda em relação ao MPI-LA original
 
-| Tema | Santos *et al.* (2015) | MPI_PNAD | Motivo |
+| Tema | Santos *et al.* (2015) | MPI-PNAD | Motivo |
 |---|---|---|---|
 | Unidade | Pessoas | Domicílios | As privações são do domicílio, e a unidade dá continuidade à pesquisa de origem |
 | Lixo | Não existe | Incluído | Mede acesso a um serviço básico; os quatro serviços dividem os mesmos 2/9 |
 | Energia | Inclui o combustível de cozinha | Só eletricidade | Permite comparar todos os anos |
 | Emprego | Inclui só os desalentados entre os inativos | Inclui todos os inativos | Escolha do autor |
+| Proteção social | Também há privação se ninguém tem seguro-saúde contributivo | Só previdência, aposentadoria e pensão | A PNAD não pergunta sobre seguro-saúde contributivo. Planos de saúde aparecem só em suplementos, como os de 1998, 2003 e 2008 |
 | Materiais | Inclui o piso | Só parede e telhado | O piso não é perguntado em todos os anos |
 | Bens | Inclui o carro | Geladeira e máquina de lavar | O carro não é perguntado em todos os anos |
 | Cômodos | Desconta um cômodo no Brasil | Sem desconto | Usa o número informado na pesquisa |
+
+**Por que o MPI-LA de 2015.** Em 2025, a CEPAL e o PNUD lançaram um novo índice de pobreza multidimensional para a região, com 12 indicadores em quatro dimensões (CEPAL; PNUD, 2025). Este projeto segue o de 2015 porque é um esforço de atualização, aperfeiçoamento e aprofundamento da dissertação que o usou, viabilizado por ferramentas de IA generativa. Não se trata de preferir um índice ao outro.
 
 O corte de 25% é o do artigo. Outros cortes aparecem só na análise de sensibilidade (seção 8).
 
@@ -158,22 +163,30 @@ A tendência é a mesma em todos os cortes, mas o nível recente depende bastant
 
 ---
 
-## 9. Comparação com a literatura
+## 9. Comparação com outras medidas
 
-A pobreza de **renda** calculada aqui pode ser comparada à série de Sonia Rocha, referência no tema. As duas usam linhas fixas em termos reais. As dela partem do consumo observado de famílias de baixa renda (Endef, 1974/75) e variam por região. O nível é diferente, porque a linha usada aqui é mais alta. Interessa a trajetória:
+### Banco Mundial
 
-| % de pessoas pobres por renda | 1981 | 1983 | 1985 | 1986 | 1987 | 1993 | 1995 | 1997 |
-|---|---|---|---|---|---|---|---|---|
-| Rocha (2000), linhas do Endef | 34,6 | 41,2 | 35,0 | 23,7 | 28,3 | 30,4 | 20,6 | 20,9 |
-| MPI_PNAD, só renda | 60,6 | 66,7 | 61,8 | 50,4 | 60,0 | 64,7 | 53,4 | 53,4 |
+A Plataforma de Pobreza e Desigualdade (PIP), do Banco Mundial, calcula a pobreza **monetária** do Brasil com a PNAD e a PNAD Contínua. A comparação usa a linha de US$ 8,30 por dia, em paridade de poder de compra de 2021, de 1981 a 2024. Os níveis não são comparáveis: o Banco Mundial conta pessoas e só olha a renda, e o MPI-PNAD conta domicílios e reúne 14 privações. Interessa se **as duas séries se movem juntas**.
 
-As duas registram o pico no início dos anos 1980, a queda de cerca de 11 pontos em 1986 e a redução com o Plano Real. **A diferença maior está no fim dos anos 1980:** em Rocha, a pobreza de 1987 em diante fica abaixo da de 1981; aqui, volta ao mesmo nível.
+| | 1981 | 1983 | 1986 | 1987 | 1993 | 1995 | 2003 | 2014 | 2019 | 2024 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Banco Mundial, % de pessoas | 68,9 | 73,9 | 51,6 | 61,3 | 66,0 | 54,8 | 50,9 | 26,4 | 28,0 | 20,6 |
+| MPI-PNAD, % de domicílios (H) | 63,2 | 63,4 | 54,0 | 57,3 | 55,8 | 48,7 | 39,4 | 19,8 | 19,3 | 15,3 |
 
-No longo prazo, Rocha (2013, *apud* Alves, 2013) mostra a pobreza de renda no Brasil caindo de cerca de 70% em 1970 para 10% em 2011.
+- **Trajetória.** A correlação entre as séries é de 0,99, em 38 anos.
+- **Movimentos.** Entre anos seguidos, a correlação das variações é de 0,86, e as duas vão na mesma direção em 78% das vezes.
+- **Por fase.** A correlação é de 0,79 até 1993, de 0,98 entre 1995 e 2014 e de 0,96 desde 2015. É menor no início porque a renda oscilou muito com a inflação, e as demais privações, não.
+
+**Onde elas diferem:** em 1986, com o Plano Cruzado, a pobreza monetária cai 18 pontos em um ano, e a multidimensional, 5. De 1995 a 2003, a monetária recua 4 pontos, e a multidimensional, 9. No primeiro caso, o índice filtra um choque passageiro. No segundo, registra melhoras em serviços, bens e educação que a renda não mostra.
+
+### Sonia Rocha
+
+Sonia Rocha é referência no estudo da pobreza de longo prazo no Brasil. Rocha (2013a, *apud* Alves, 2013) mostra a pobreza de renda caindo de cerca de 70% em 1970 para 10% em 2011. As fases são parecidas com as encontradas aqui: queda pontual em 1986, redução com o Plano Real e queda contínua a partir de 2003. O nível é outro, porque a linha dela é mais baixa.
+
+Seu livro sobre transferências de renda (Rocha, 2013b) complementa essa leitura: trata da história desses programas desde os anos 1970, com medidas de tamanho, focalização e custo.
 
 Rocha (2000) também critica linhas definidas como fração do salário mínimo, porque não garantem as necessidades básicas e ignoram o custo de vida de cada região. A crítica vale, em parte, para a linha usada aqui. Fixá-la em termos reais evita as oscilações do mínimo, e a renda é só um dos 14 indicadores, mas **a diferença de custo entre regiões continua como limitação**.
-
-No MPI, a queda de 1986 é menor que na renda, porque moradia, serviços e escolaridade não mudam de um ano para o outro.
 
 ---
 
@@ -233,7 +246,7 @@ A aba Explorar traz valores **observados**. A aba Modelos traz valores **estimad
 
 O projeto atualiza e amplia a dissertação de mestrado do autor (Maria, 2016), que cobria de 1995 a 2014. **Os resultados não são diretamente comparáveis:**
 
-- a dissertação contava famílias, e aqui se contam domicílios, porque a PNAD Contínua não permite identificar as famílias dentro do domicílio;
+- a dissertação contava famílias, e aqui se contam domicílios, porque a PNAD Contínua não permite identificar adequadamente as famílias dentro do domicílio;
 - as regras agora seguem o artigo original, com as mudanças da seção 5;
 - os cálculos, antes feitos à mão em SAS e SPSS, foram refeitos em R e conferidos por testes automáticos.
 
@@ -254,8 +267,45 @@ O projeto atualiza e amplia a dissertação de mestrado do autor (Maria, 2016), 
 
 ALVES, José Eustáquio Diniz. A redução da pobreza no Brasil entre 1970 e 2011. **EcoDebate**, 26 jul. 2013. Disponível em: https://www.ecodebate.com.br/2013/07/26/a-reducao-da-pobreza-no-brasil-entre-1970-e-2011-artigo-de-jose-eustaquio-diniz-alves/.
 
+CEPAL; PNUD. **Índice de pobreza multidimensional para América Latina**. Santiago: CEPAL, 2025. (LC/PUB.2025/3-P). Disponível em: https://www.cepal.org/es/publicaciones/81425-indice-pobreza-multidimensional-america-latina.
+
 MARIA, Pier Francesco De. **Família e pobreza: arranjos no Pós-Real (1995–2014)**. 2016. Dissertação (Mestrado em Demografia) – Universidade Estadual de Campinas, Campinas, 2016. Disponível em: https://doi.org/10.47749/T/UNICAMP.2016.971027.
 
 ROCHA, Sonia. **Pobreza e desigualdade no Brasil: o esgotamento dos efeitos distributivos do Plano Real**. Rio de Janeiro: Ipea, 2000. (Texto para Discussão, 721). Disponível em: https://repositorio.ipea.gov.br/server/api/core/bitstreams/c93e8aa0-4dbd-4136-aad9-63ac5b2c1d18/content.
 
+ROCHA, Sonia. Texto apresentado no XXV Fórum Nacional. Rio de Janeiro, maio 2013a. Citado por Alves (2013).
+
+ROCHA, Sonia. **Transferências de renda no Brasil: o fim da pobreza?** Rio de Janeiro: Elsevier, 2013b.
+
 SANTOS, Maria Emma *et al.* **A multidimensional poverty index for Latin America**. Oxford: OPHI, 2015. (OPHI Working Paper, 79). Disponível em: https://www.ophi.org.uk/sites/default/files/2024-01/OPHIWP079_0.pdf.
+
+WORLD BANK. **Poverty and Inequality Platform**. Versão 20260922_2021_01_02_PROD. [Conjunto de dados]. 2026. Disponível em: https://pip.worldbank.org. Acesso em: 23 dez. 2026.
+
+---
+
+## Referências sugeridas
+
+Leituras para aprofundar os temas deste projeto. A lista não é exaustiva.
+
+**Medição da pobreza multidimensional**
+
+- ALKIRE, S.; FOSTER, J. Counting and multidimensional poverty measurement. **Journal of Public Economics**, v. 95, n. 7-8, p. 476-487, 2011. DOI: https://doi.org/10.1016/j.jpubeco.2010.11.006.
+- ALKIRE, S. *et al.* **Multidimensional poverty measurement and analysis**. Oxford: Oxford University Press, 2015.
+- PNUD; OPHI. **Global Multidimensional Poverty Index 2025**: overlapping hardships: poverty and climate hazards. 2025. Disponível em: https://hdr.undp.org/content/2025-global-multidimensional-poverty-index-mpi.
+- SANTOS, M. E.; VILLATORO, P. A multidimensional poverty index for Latin America. **Review of Income and Wealth**, v. 64, n. 1, p. 52-82, 2018. DOI: https://doi.org/10.1111/roiw.12275. *Versão publicada em periódico do índice usado aqui.*
+
+**Pobreza no Brasil**
+
+- BARROS, R. P. de; CARVALHO, M. de; FRANCO, S. **Pobreza multidimensional no Brasil**. Rio de Janeiro: Ipea, 2006. (Texto para Discussão, 1227). Disponível em: https://repositorio.ipea.gov.br/bitstream/11058/1688/1/TD_1227.pdf.
+- IBGE. **Pesquisa de orçamentos familiares 2017-2018**: perfil das despesas no Brasil: indicadores de qualidade de vida. Rio de Janeiro: IBGE, 2021.
+- KAGEYAMA, A.; HOFFMANN, R. Pobreza no Brasil: uma perspectiva multidimensional. **Economia e Sociedade**, Campinas, v. 15, n. 1, p. 79-112, 2006. Disponível em: https://www.eco.unicamp.br/images/arquivos/artigos/603/05-kageyama_hoffmann.pdf.
+- ROCHA, S. **Pobreza no Brasil: afinal, de que se trata?** Rio de Janeiro: FGV, 2003.
+
+**Arranjos domiciliares e pobreza**
+
+- BARROS, R. P. de; FOX, L.; MENDONÇA, R. Female-headed households, poverty, and the welfare of children in urban Brazil. **Economic Development and Cultural Change**, v. 45, n. 2, p. 231-257, 1997. DOI: https://doi.org/10.1086/452272.
+
+**Modelos usados**
+
+- CHERNOZHUKOV, V.; FERNÁNDEZ-VAL, I.; MELLY, B. Inference on counterfactual distributions. **Econometrica**, v. 81, n. 6, p. 2205-2268, 2013. *Base dos modelos em vários cortes.*
+- PAPKE, L. E.; WOOLDRIDGE, J. M. Econometric methods for fractional response variables with an application to 401(k) plan participation rates. **Journal of Applied Econometrics**, v. 11, n. 6, p. 619-632, 1996. *Base do modelo de intensidade.*

@@ -1,5 +1,5 @@
 # ==============================================================================
-# MPI_PNAD: orquestrador
+# MPI-PNAD: orquestrador
 #
 # Lê a configuração, carrega as funções do projeto e roda as etapas em ordem. Se a coleta,
 # o índice ou o resumo falhar, as seguintes não rodam. Página, painel, gráficos, modelos e clusters são
@@ -175,7 +175,8 @@ etapa_resumo <- function(cfg) {
   arquivo <- file.path(cfg$pastas$tabelas, 'mpi_por_ano.csv')
   mudou   <- comparar_edicao(resumo, arquivo)
   data.table::fwrite(resumo, arquivo)
-  paste0('tabela gravada: ', basename(arquivo), '; ', mudou)
+  leia <- if (atualizar_readme(resumo, here::here('README.md'))) '; tabela do README atualizada' else ''
+  paste0('tabela gravada: ', basename(arquivo), '; ', mudou, leia)
 }
 
 # Anos já publicados só deveriam mudar se foram refeitos ou se uma regra mudou
@@ -266,7 +267,7 @@ escrever_relatorio <- function(registro, cfg, inicio) {
   linhas <- vapply(names(registro), function(n) with(registro[[n]], paste0(
     '| ', n, ' | ', situacao, ' | ', format(minutos, decimal.mark = ','), ' | ', gsub('[|\n]+', ' ', detalhe), ' |')), character(1))
   texto <- c(
-    paste('# MPI_PNAD: execução de', format(inicio, '%d/%m/%Y, %Hh%M')), '',
+    paste('# MPI-PNAD: execução de', format(inicio, '%d/%m/%Y, %Hh%M')), '',
     paste0('- Ano novo: ', if (is.null(cfg$ano_novo)) 'nenhum' else cfg$ano_novo),
     paste0('- Anos refeitos: ', if (length(cfg$refazer_anos) == 0) 'nenhum' else paste(cfg$refazer_anos, collapse = ', ')),
     paste0('- Corte de pobreza: k = ', format(cfg$corte_k, decimal.mark = ',')), '',

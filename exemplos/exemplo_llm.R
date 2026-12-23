@@ -1,7 +1,7 @@
 # =======================================================================================
-# MPI_PNAD - Testando LLM com dados resumidos do MPI/PNAD
+# MPI-PNAD - Testando LLM com dados resumidos do MPI/PNAD
 # Autor: Pier De Maria
-# Repositório: https://github.com/dpierf/MPI_PNAD
+# Repositório: https://github.com/dpierf/MPI-PNAD
 #
 # Pré-requisito: ter rodado R/rodar_pipeline.R, que cria a base do índice
 # =======================================================================================

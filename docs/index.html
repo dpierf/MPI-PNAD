@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MPI_PNAD: pobreza multidimensional no Brasil</title>
+<title>MPI-PNAD: pobreza multidimensional no Brasil</title>
 <meta name="description" content="Pobreza multidimensional no Brasil desde 1981, medida pelo MPI-LA com os dados da PNAD e da PNAD Contínua, do IBGE.">
 <script>
 // Antes de desenhar, para a página não piscar na cor errada
@@ -42,10 +42,11 @@ main, header, footer { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
 header { padding-top: 40px; margin-bottom: 40px; }
 h1 { font-size: 20px; font-weight: 600; margin: 0; }
 .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.menu { display: flex; gap: 22px; margin: 14px 0 0; font-size: 15px; }
-.menu a { text-decoration: none; color: var(--tinta2); padding: 6px 0; }
-.menu a:hover { color: var(--tinta); }
-.menu a[aria-current] { color: var(--tinta); font-weight: 600; }
+.menu { display: inline-flex; margin: 18px 0 0; border: 1px solid var(--tinta); border-radius: 8px; overflow: hidden; background: var(--sup); }
+.menu a { display: flex; align-items: center; min-height: 44px; padding: 8px 22px; font-size: 16px; font-weight: 600; text-decoration: none; color: var(--tinta); }
+.menu a:hover { background: var(--lavagem); }
+.menu a[aria-current] { background: var(--tinta); color: var(--sup); }
+.menu a:focus-visible { outline-offset: -4px; }
 h2 { font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; }
 h3 { font-size: 15px; font-weight: 600; margin: 0; }
 p { margin: 0 0 12px; max-width: 68ch; }
@@ -124,7 +125,7 @@ footer { padding: 24px 20px 48px; border-top: 1px solid var(--grade); margin-top
 <body>
 <header>
   <div class="topo">
-    <h1>Pobreza multidimensional no Brasil (MPI_PNAD)</h1>
+    <h1>Pobreza multidimensional no Brasil (MPI-PNAD)</h1>
     <button type="button" class="botao" id="tema">Modo escuro</button>
   </div>
   <nav class="menu" aria-label="Páginas"><a href="./" aria-current="page">Resultados</a><a href="painel/">Painel</a></nav>
@@ -253,7 +254,7 @@ footer { padding: 24px 20px 48px; border-top: 1px solid var(--grade); margin-top
       <li><strong>Bens de 1981 a 1990:</strong> a pesquisa só perguntava pela geladeira.</li>
       <li><strong>Diferenças em relação ao MPI-LA:</strong> aqui a coleta de lixo faz parte do índice, energia é só eletricidade e pessoas fora da força de trabalho contam na privação de emprego.</li>
     </ul>
-    <p><a href="https://github.com/dpierf/MPI_PNAD/blob/master/METODOLOGIA.md">Metodologia completa</a> e <a href="https://github.com/dpierf/MPI_PNAD">código</a>, no GitHub.</p>
+    <p><a href="https://github.com/dpierf/MPI-PNAD/blob/master/METODOLOGIA.md">Metodologia completa</a> e <a href="https://github.com/dpierf/MPI-PNAD">código</a>, no GitHub.</p>
   </div>
 </main>
 

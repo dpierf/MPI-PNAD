@@ -1,5 +1,5 @@
 # ==============================================================================
-# MPI_PNAD: testes automáticos
+# MPI-PNAD: testes automáticos
 #
 # Não usam internet nem alteram dados. Rode depois de mudar uma regra:
 #   source('tests/rodar_testes.R')
@@ -248,6 +248,13 @@ testar('no Ward, peso 2 equivale a dois grupos iguais', {
   um <- cutree(mpi$.ward_ponderado(z, w), 4)[i]; dois <- cutree(mpi$.ward_ponderado(z[i, ], rep(1, 30)), 4); all(rowSums(table(um, dois) > 0) == 1) })
 testar('níveis numerados do menos ao mais pobre', identical(mpi$.ordenar_niveis(c(1, 1, 2, 3), c(.5, .5, .1, .9), rep(1, 4)), c(2L, 2L, 1L, 3L)))
 testar('níveis explicam entre 0 e 100% das diferenças', { z <- matrix(runif(40), 20); e <- mpi$.explicado(z, rep(1, 20), 1:20); abs(e - 1) < 1e-9 && abs(mpi$.explicado(z, rep(1, 20), rep(1, 20))) < 1e-9 })
+
+
+testar('tabela do README é atualizada entre as marcas, sem mexer no resto', {
+  f <- tempfile(); writeBin(charToRaw(enc2utf8('Início\r\n<!-- resultados:inicio -->\r\nvelha\r\n<!-- resultados:fim -->\r\nFim é aqui\r\n')), f)
+  r <- data.table::data.table(ano = c(1981, 2005, 2026), H = c(.6323, .36, .1), MPI = c(.3394, .144, .03))
+  uma <- mpi$atualizar_readme(r, f); outra <- mpi$atualizar_readme(r, f); t <- readLines(f, encoding = 'UTF-8')
+  uma && !outra && t[3] == '| | 1981 | 2005 | 2026 |' && t[5] == '| Domicílios pobres (H) | 63,2% | 36,0% | 10,0% |' && t[6] == '| Índice (MPI) | 0,339 | 0,144 | 0,030 |' && t[1] == 'Início' && t[8] == 'Fim é aqui' && length(t) == 8 })
 
 
 # --- 8. Dados do painel -----------------------------------------------------------

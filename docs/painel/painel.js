@@ -1,4 +1,4 @@
-// MPI_PNAD: painel. Os dados vêm prontos de R/resultados/12_painel.R; aqui só se consulta e desenha
+// MPI-PNAD: painel. Os dados vêm prontos de R/resultados/12_painel.R; aqui só se consulta e desenha
 
 // Claro ou escuro: na primeira visita vale a configuração do aparelho; depois, a escolha da pessoa
 (() => {

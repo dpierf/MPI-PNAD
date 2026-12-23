@@ -1,5 +1,5 @@
 # ==============================================================================
-# MPI_PNAD: execução do pipeline completo
+# MPI-PNAD: execução do pipeline completo
 #
 # Para configurar uma execução, edite config/pipeline.yml, e não este arquivo.
 # ==============================================================================
