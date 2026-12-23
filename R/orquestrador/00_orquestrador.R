@@ -2,7 +2,7 @@
 # MPI_PNAD: orquestrador
 #
 # Lê a configuração, carrega as funções do projeto e roda as etapas em ordem. Se a coleta,
-# o índice ou o resumo falhar, as seguintes não rodam. Gráficos, modelos e clusters são
+# o índice ou o resumo falhar, as seguintes não rodam. Página, gráficos, modelos e clusters são
 # independentes entre si: a falha de um não impede os outros.
 # ==============================================================================
 
@@ -16,12 +16,13 @@ ARQUIVOS_CALCULO <- c(
   'coleta/00_ibge.R', 'coleta/01_baixar.R', 'coleta/02_processar.R',
   'processamento/03_moradores.R', 'processamento/04_domicilios.R',
   'processamento/05_indice.R', 'processamento/06_resumo.R',
-  'resultados/07_graficos.R', 'resultados/08_modelos.R', 'resultados/09_clusters.R'
+  'resultados/07_graficos.R', 'resultados/08_modelos.R', 'resultados/09_clusters.R',
+  'resultados/11_pagina.R'
 )
 
 PACOTES <- c(
   'archive', 'arrow', 'bit64', 'data.table', 'dplyr', 'fs', 'furrr', 'future', 'glue', 'googledrive',
-  'here', 'PNADcIBGE', 'purrr', 'rbcb', 'readxl', 'stringr', 'tibble', 'tidyr', 'yaml'
+  'here', 'jsonlite', 'PNADcIBGE', 'purrr', 'rbcb', 'readxl', 'stringr', 'tibble', 'tidyr', 'yaml'
 )
 PACOTES_GRAFICOS <- c('geobr', 'ggplot2', 'ggrepel', 'gt', 'progressr', 'RColorBrewer', 'scales', 'sf', 'showtext', 'sysfonts')
 PACOTES_MODELOS  <- c('gamlss', 'gamlss.dist', 'quantreg', 'sandwich')
@@ -188,6 +189,14 @@ comparar_edicao <- function(resumo, arquivo, tolerancia = 0.0005) {
   if (length(anos) == 0) 'nenhum ano anterior mudou' else paste('ATENÇÃO, mudaram:', paste(anos, collapse = ', '))
 }
 
+# Os contornos das UFs só são baixados se docs/mapa_uf.js não existir
+etapa_pagina <- function(cfg) {
+  if (!file.exists(file.path(cfg$pastas$pagina, 'mapa_uf.js'))) exigir_pacotes(c('geobr', 'sf'))
+  base <- ler_base(cfg, c('ano', 'uf', 'setor_dec', 'raca', 'arranjo_full', 'peso', 'score', names(.w_pnad)))
+  gerar_pagina(base, k = cfg$corte_k, ks = cfg$cortes_sensibilidade, dir_out = cfg$pastas$pagina)
+  paste('dados da página atualizados em', cfg$pastas$pagina)
+}
+
 etapa_graficos <- function(cfg) {
   exigir_pacotes(PACOTES_GRAFICOS)
   base <- ler_base(cfg, c('ano', 'uf', 'arranjo_full', 'peso', 'score', names(.w_pnad)))
@@ -208,7 +217,7 @@ etapa_clusters <- function(cfg) stop('etapa em revisão, ainda não disponível'
 
 # --- Execução -----------------------------------------------------------------
 
-ETAPAS         <- c('testes', 'coleta', 'indice', 'resumo', 'graficos', 'modelos', 'clusters')
+ETAPAS         <- c('testes', 'coleta', 'indice', 'resumo', 'pagina', 'graficos', 'modelos', 'clusters')
 INDISPENSAVEIS <- c('testes', 'coleta', 'indice', 'resumo')
 
 executar_pipeline <- function(cfg) {

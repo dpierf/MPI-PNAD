@@ -26,6 +26,7 @@ etapas:
   coleta: true      # lê os arquivos do IBGE que ainda não foram processados
   indice: true      # calcula os indicadores e o MPI-LA, um domicílio por linha
   resumo: true      # tabelas de resultado
+  pagina: true      # dados da página do GitHub (docs/)
   graficos: false   # figuras da análise descritiva
   modelos: false    # logit, quantílica e ZOIB (demorado)
   clusters: false   # perfis de domicílio (em revisão: ainda não disponível)
@@ -57,6 +58,7 @@ pastas:
   tabelas: output/tables
   graficos: output/figures
   modelos: output/models
+  pagina: docs
   logs: logs
 
 arquivos:

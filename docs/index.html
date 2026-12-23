@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPI_PNAD: pobreza multidimensional no Brasil</title>
+<meta name="description" content="Pobreza multidimensional no Brasil desde 1981, medida pelo MPI-LA com os dados da PNAD e da PNAD Contínua, do IBGE.">
+<script>
+// Antes de desenhar, para a página não piscar na cor errada
+try { const t = localStorage.getItem('mpi-tema'); if (t) document.documentElement.dataset.tema = t; } catch (e) {}
+</script>
+<style>
+:root {
+  color-scheme: light;
+  --plano: #f9f9f9; --sup: #ffffff; --tinta: #191919; --tinta2: #666666;
+  --grade: #e7e7e7; --eixo: #c2c2c2; --borda: rgba(11,11,11,.10); --lavagem: rgba(11,11,11,.05);
+  --s1: #257de0; --s2: #f47230; --mais: #ec4647; --menos: #257de0; --fundo: #a3a3a3;
+  --m1: #84b9f3; --m2: #519ced; --m3: #257de0; --m4: #1b64be; --m5: #0e3d7e; --vazio: #dedede;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+    --plano: #0b0b0b; --sup: #191919; --tinta: #efefef; --tinta2: #9c9c9c;
+    --grade: #303030; --eixo: #474747; --borda: rgba(255,255,255,.10); --lavagem: rgba(255,255,255,.07);
+    --s1: #338ced; --s2: #e76624; --mais: #eb6263; --menos: #338ced; --fundo: #7a7a7a;
+    --m1: #1757ac; --m2: #2370cd; --m3: #338ced; --m4: #6aabf1; --m5: #b6d5f8; --vazio: #3a3a3a;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b;
+  }
+}
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --plano: #0b0b0b; --sup: #191919; --tinta: #efefef; --tinta2: #9c9c9c;
+  --grade: #303030; --eixo: #474747; --borda: rgba(255,255,255,.10); --lavagem: rgba(255,255,255,.07);
+  --s1: #338ced; --s2: #e76624; --mais: #eb6263; --menos: #338ced; --fundo: #7a7a7a;
+  --m1: #1757ac; --m2: #2370cd; --m3: #338ced; --m4: #6aabf1; --m5: #b6d5f8; --vazio: #3a3a3a;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plano); color: var(--tinta); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header, footer { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 40px; margin-bottom: 40px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; }
+.topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+h2 { font-size: 20px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; }
+h3 { font-size: 15px; font-weight: 600; margin: 0; }
+p { margin: 0 0 12px; max-width: 68ch; }
+a { color: inherit; text-underline-offset: 3px; }
+.sec { color: var(--tinta2); font-size: 14px; }
+.cartao .sec { max-width: 100ch; }
+.manchete { font-size: clamp(28px, 5vw, 44px); font-weight: 600; line-height: 1.15; letter-spacing: -.01em; margin: 28px 0 12px; max-width: 24ch; text-wrap: balance; }
+.leituras { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 28px 0 0; }
+.cartao { background: var(--sup); border: 1px solid var(--borda); border-radius: 8px; padding: 20px; }
+.leituras .valor { font-size: 32px; font-weight: 600; line-height: 1.2; margin: 6px 0 2px; }
+.leituras .rot { font-size: 14px; color: var(--tinta2); }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+section { margin: 0 0 16px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--tinta2); margin: 12px 0 4px; }
+.legenda span { display: inline-flex; align-items: center; gap: 7px; }
+.traco { width: 16px; height: 2px; border-radius: 2px; display: inline-block; flex: none; }
+.quad { width: 13px; height: 13px; border-radius: 3px; display: inline-block; flex: none; }
+.bola { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.graf { position: relative; width: 100%; }
+.graf svg { display: block; width: 100%; touch-action: pan-y; }
+.graf text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--tinta2); font-variant-numeric: tabular-nums; }
+.graf text.fim { fill: var(--tinta); font-weight: 600; font-variant-numeric: normal; }
+.graf text.nome { paint-order: stroke; stroke: var(--sup); stroke-width: 5px; stroke-linejoin: round; }
+.dica { position: fixed; z-index: 9; pointer-events: none; background: var(--sup); border: 1px solid var(--eixo); border-radius: 8px; padding: 9px 12px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.14); max-width: 280px; display: none; }
+.dica .t { color: var(--tinta2); margin-bottom: 3px; }
+.dica .l { display: flex; align-items: center; gap: 7px; }
+.dica b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mini .legenda { margin: 4px 0; font-size: 13px; gap: 2px 14px; }
+.nota { margin-top: 16px; }
+.bloco { margin-top: 28px; }
+.mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 22px 26px; margin-top: 16px; }
+.mapas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 16px; }
+.mapas svg { display: block; width: 100%; height: auto; }
+.mapas path { stroke: var(--sup); stroke-width: 1; }
+.mapas path:hover, .mapas path:focus { stroke: var(--tinta); stroke-width: 2; outline: none; }
+.inds { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 40px; }
+.inds h3 { margin: 12px 0 2px; }
+.ind { display: grid; grid-template-columns: 116px 1fr 92px; gap: 12px; align-items: center; min-height: 32px; border-radius: 6px; font-size: 14px; }
+.ind:hover { background: var(--lavagem); }
+.ind > span:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tinta2); }
+.ind > span:last-child b { color: var(--tinta); font-weight: 600; }
+.pista { position: relative; height: 12px; }
+.pista::before { content: ""; position: absolute; left: 0; right: 0; top: 5.5px; height: 1px; background: var(--grade); }
+.pista i { position: absolute; }
+.pista .liga { top: 5px; height: 2px; background: var(--eixo); }
+.pista .pt { top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--sup); }
+details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; min-height: 40px; display: flex; align-items: center; }
+summary::before { content: "+"; width: 18px; color: var(--tinta2); }
+details[open] > summary::before { content: "–"; }
+.rolagem { overflow: auto; max-height: 460px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--grade); white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--sup); font-weight: 600; color: var(--tinta2); }
+th:first-child, td:first-child { text-align: left; }
+.regras th, .regras td { text-align: left; white-space: normal; vertical-align: top; }
+.regras td:last-child, .regras th:last-child { text-align: right; white-space: nowrap; }
+.texto { padding: 24px 0 8px; }
+.texto h2 { margin-top: 28px; }
+.texto li { margin-bottom: 8px; max-width: 68ch; }
+.botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.botao { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 1px solid var(--eixo); border-radius: 8px; background: var(--sup); color: var(--tinta); text-decoration: none; font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.botao:hover { background: var(--lavagem); }
+footer { padding: 24px 20px 48px; border-top: 1px solid var(--grade); margin-top: 24px; }
+@media (max-width: 760px) {
+  .duas, .inds { grid-template-columns: 1fr; }
+  .mapas { grid-template-columns: 1fr 1fr; }
+  .cartao { padding: 16px 14px; }
+  .regras th:first-child, .regras td:first-child { display: none; }
+  .regras th, .regras td { padding: 7px 6px; }
+  .ind { grid-template-columns: 100px 1fr 86px; gap: 8px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="topo">
+    <h1>Pobreza multidimensional no Brasil (MPI_PNAD)</h1>
+    <button type="button" class="botao" id="tema">Modo escuro</button>
+  </div>
+  <div class="manchete" id="manchete"></div>
+  <p id="resumo"></p>
+  <div class="leituras" id="leituras"></div>
+</header>
+
+<main>
+  <section class="cartao">
+    <h2>Domicílios pobres</h2>
+    <p class="sec">% dos domicílios com pelo menos <span class="k"></span> das privações. Trechos pontilhados: anos sem pesquisa comparável.</p>
+    <div class="graf" id="g-h"></div>
+    <details><summary>Ver a tabela</summary><div class="rolagem"><table id="t-h"></table></div></details>
+  </section>
+
+  <div class="duas">
+    <section class="cartao">
+      <h2>Intensidade e índice</h2>
+      <p class="sec">A intensidade (A) é a % média de privações dos domicílios pobres. O índice (MPI) junta quantos são pobres e o quanto são pobres.</p>
+      <div class="legenda" id="l-a"></div>
+      <div class="graf" id="g-a"></div>
+    </section>
+    <section class="cartao">
+      <h2>Distância da média de 1995–2014</h2>
+      <p class="sec" id="s-dist"></p>
+      <div class="graf" id="g-dist"></div>
+    </section>
+  </div>
+
+  <section class="cartao">
+    <h2>As cinco dimensões</h2>
+    <p class="sec">Privação média de todos os domicílios, em % do máximo possível em cada dimensão, na mesma escala. O último quadro mostra quanto cada uma pesa no total de privações; as faixas claras são anos sem pesquisa.</p>
+    <div class="mini" id="g-dim"></div>
+    <details><summary>Ver a tabela</summary><div class="rolagem"><table id="t-dim"></table></div></details>
+  </section>
+
+  <section class="cartao">
+    <h2>Os 14 indicadores</h2>
+    <p class="sec">% dos domicílios com privação em cada indicador, no primeiro e no último ano.</p>
+    <div class="legenda" id="l-ind"></div>
+    <div class="inds" id="g-ind"></div>
+  </section>
+
+  <section class="cartao">
+    <h2>Arranjos domiciliares</h2>
+    <p class="sec">% de domicílios pobres em cada arranjo, pelo sexo da pessoa de referência, na mesma escala. O último quadro compara os cinco arranjos, sem separar por sexo.</p>
+    <div class="legenda" id="l-arr"></div>
+    <div class="mini" id="g-arr"></div>
+    <p class="sec nota">Até os anos 1990, poucos casais declaravam a mulher como pessoa de referência: a mudança reflete também a percepção do papel da mulher no lar. Nesses anos, as linhas desses grupos oscilam por terem poucas entrevistas.</p>
+    <details><summary>Ver a tabela</summary><div class="rolagem"><table id="t-arr"></table></div></details>
+  </section>
+
+  <div class="duas">
+    <section class="cartao">
+      <h2>Cor ou raça</h2>
+      <p class="sec">% de domicílios pobres, pela cor ou raça da pessoa de referência.</p>
+      <div class="legenda" id="l-cor"></div>
+      <div class="graf" id="g-cor"></div>
+      <p class="sec nota" id="s-cor"></p>
+      <details><summary>Ver a tabela</summary><div class="rolagem"><table id="t-cor"></table></div></details>
+    </section>
+    <section class="cartao">
+      <h2>Urbano e rural</h2>
+      <p class="sec">% de domicílios pobres, pela situação do domicílio.</p>
+      <div class="legenda" id="l-set"></div>
+      <div class="graf" id="g-set"></div>
+      <p class="sec nota">Até 2003, a área rural do Norte não era pesquisada, salvo no Tocantins. De 2016 a 2018, a pergunta sobre esgoto mudou: evite comparar os dois grupos nesses anos.</p>
+      <details><summary>Ver a tabela</summary><div class="rolagem"><table id="t-set"></table></div></details>
+    </section>
+  </div>
+
+  <section class="cartao">
+    <h2>A pobreza em cada estado</h2>
+    <p class="sec">% de domicílios pobres por UF. As cores têm o mesmo significado em todos os mapas.</p>
+    <div class="legenda" id="l-uf"></div>
+    <div class="mapas" id="g-uf"></div>
+    <p class="sec nota">O Tocantins só aparece a partir de 1992. Até 2003, a pesquisa não cobria a área rural de Rondônia, Acre, Amazonas, Roraima, Pará e Amapá: nesses estados, 1981 e 1995 retratam só as cidades.</p>
+    <details><summary>Ver a tabela dos estados</summary><div class="rolagem"><table id="t-uf"></table></div></details>
+    <div class="bloco">
+      <h3>MPI por região</h3>
+      <p class="sec">Quanto mais perto de zero, menos pobreza.</p>
+      <div class="legenda" id="l-reg"></div>
+      <div class="graf" id="g-reg"></div>
+      <p class="sec nota">Parte das altas do Norte vem da mudança na área pesquisada: o Tocantins entra em 1992, e a área rural dos outros seis estados, em 2004.</p>
+    </div>
+    <details><summary>Ver a tabela das regiões</summary><div class="rolagem"><table id="t-reg"></table></div></details>
+  </section>
+
+  <section class="cartao">
+    <h2>E se o corte fosse outro?</h2>
+    <p class="sec">% de domicílios pobres conforme o mínimo de privações exigido. Em azul, o corte oficial.</p>
+    <div class="graf" id="g-k"></div>
+    <p class="sec nota" id="s-k"></p>
+    <details><summary>Ver a tabela</summary><div class="rolagem"><table id="t-k"></table></div></details>
+  </section>
+
+  <section class="cartao">
+    <h2>Baixar os dados</h2>
+    <p class="sec">Resultados agregados, em CSV. Ao citar um número, informe a data da edição.</p>
+    <div class="botoes">
+      <a class="botao" href="mpi_brasil.csv" download>Brasil</a>
+      <a class="botao" href="mpi_regiao.csv" download>Regiões</a>
+      <a class="botao" href="mpi_uf.csv" download>Estados</a>
+      <a class="botao" href="mpi_arranjo.csv" download>Arranjos</a>
+      <a class="botao" href="mpi_cor.csv" download>Cor ou raça</a>
+      <a class="botao" href="mpi_situacao.csv" download>Urbano e rural</a>
+      <a class="botao" href="privacao_por_indicador.csv" download>Indicadores</a>
+    </div>
+  </section>
+
+  <div class="texto">
+    <h2>O que o índice mede</h2>
+    <p>Pobreza não é só falta de renda. O índice olha, em cada domicílio, para 14 privações em moradia, serviços básicos, padrão de vida, educação, emprego e proteção social. Cada privação tem um peso, e um domicílio é pobre quando a soma chega a <span class="k"></span> do total.</p>
+    <p>O método é o do índice multidimensional para a América Latina (MPI-LA), de <a href="https://www.ophi.org.uk/sites/default/files/2024-01/OPHIWP079_0.pdf">Santos e colaboradores (2015)</a>, adaptado à PNAD. Este trabalho atualiza e amplia a <a href="https://doi.org/10.47749/T/UNICAMP.2016.971027">minha dissertação de mestrado</a>, defendida na Unicamp.</p>
+    <h2>As 14 privações</h2>
+    <div class="rolagem" style="max-height:none"><table class="regras" id="t-regras"></table></div>
+    <h2>O que levar em conta</h2>
+    <ul>
+      <li><strong>A unidade é o domicílio</strong>, e não a pessoa: “15%” quer dizer 15% dos domicílios.</li>
+      <li><strong>A pesquisa mudou em 2016</strong>, da PNAD para a PNAD Contínua. As regras foram ajustadas para que a série seja comparável, mas pequenas diferenças entre as duas podem permanecer.</li>
+      <li><strong>A linha de renda é fixa:</strong> metade do salário mínimo médio de 2012 a 2019, ou <span id="linha"></span> por pessoa, a preços de dezembro de 2025. Ela não considera diferenças de custo de vida entre regiões.</li>
+      <li><strong>Em 1986, a pobreza cai e volta a subir.</strong> O movimento acompanha o Plano Cruzado e também aparece na pobreza de renda medida por <a href="https://repositorio.ipea.gov.br/server/api/core/bitstreams/c93e8aa0-4dbd-4136-aad9-63ac5b2c1d18/content">Sonia Rocha (2000)</a>.</li>
+      <li><strong>Quem mora sozinho:</strong> cerca de um em cada cinco vive com exatamente um salário mínimo. Quando o mínimo passou da linha de renda, em 2001, a pobreza desse grupo caiu de uma vez.</li>
+      <li><strong>Esgoto de 2016 a 2018:</strong> a pesquisa juntou fossa séptica e rudimentar. Nesses anos, não compare o urbano com o rural.</li>
+      <li><strong>Bens de 1981 a 1990:</strong> a pesquisa só perguntava pela geladeira.</li>
+      <li><strong>Diferenças em relação ao MPI-LA:</strong> aqui a coleta de lixo faz parte do índice, energia é só eletricidade e pessoas fora da força de trabalho contam na privação de emprego.</li>
+    </ul>
+    <p><a href="https://github.com/dpierf/MPI_PNAD/blob/master/METODOLOGIA.md">Metodologia completa</a> e <a href="https://github.com/dpierf/MPI_PNAD">código</a>, no GitHub.</p>
+  </div>
+</main>
+
+<footer class="sec">
+  <p>Pier Francesco De Maria. Edição de <span id="edicao"></span>. Fonte: PNAD (1981–2015) e PNAD Contínua, visita 1 (2016–<span id="ultimo"></span>), IBGE. Elaboração própria.</p>
+</footer>
+<div class="dica" id="dica" role="status"></div>
+
+<script src="mapa_uf.js"></script>
+<script src="dados.js"></script>
+<script>
+// Claro ou escuro: na primeira visita vale a configuração do aparelho; depois, a escolha da pessoa
+(() => {
+  const raiz = document.documentElement, botao = document.getElementById('tema'), sistema = matchMedia('(prefers-color-scheme: dark)');
+  const escuro = () => raiz.dataset.tema ? raiz.dataset.tema === 'escuro' : sistema.matches;
+  const rotular = () => { botao.textContent = escuro() ? 'Modo claro' : 'Modo escuro'; };
+  botao.addEventListener('click', () => {
+    raiz.dataset.tema = escuro() ? 'claro' : 'escuro';
+    try { localStorage.setItem('mpi-tema', raiz.dataset.tema); } catch (e) {}
+    rotular();
+  });
+  sistema.addEventListener('change', rotular);
+  rotular();
+})();
+
+(() => {
+const D = window.MPI, MAPA = window.MAPA_UF;
+if (!D || !MAPA) { document.getElementById('manchete').textContent = 'Os dados não carregaram. Recarregue a página.'; return; }
+const ANOS = D.anos, N = ANOS.length, U = N - 1, A0 = ANOS[0], A1 = ANOS[U];
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...filhos) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...filhos); return e; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+const num = (v, c = 1) => { if (v == null) return '–'; const t = Math.abs(v).toFixed(c); return (v < 0 && +t ? '−' : '') + t.replace('.', ','); };
+const pct = (v, c = 1) => v == null ? '–' : num(100 * v, c) + '%';
+const pontos = v => (v > 0 && +v.toFixed(1) ? '+' : '') + num(v);
+const inteiro = v => v == null ? '–' : v.toLocaleString('pt-BR');
+const K = num(100 * D.k, 0) + '%';
+
+const DIM = { moradia: 'Moradia', servicos: 'Serviços básicos', padrao: 'Padrão de vida', educacao: 'Educação', protecao: 'Emprego e proteção social' };
+const REGRAS = [
+  ['moradia', 'D1', 'Materiais', 'Parede ou telhado de material não durável'],
+  ['moradia', 'D2', 'Espaço', 'Três ou mais pessoas por cômodo'],
+  ['moradia', 'D3', 'Posse', 'Imóvel cedido ou em outra condição que não própria ou alugada'],
+  ['servicos', 'B1', 'Água', 'Na área urbana, sem água de rede canalizada dentro de casa. Na área rural, sem rede, poço ou nascente na propriedade'],
+  ['servicos', 'B2', 'Esgoto', 'Sem banheiro próprio, ou sem rede de esgoto nem fossa séptica'],
+  ['servicos', 'B3', 'Energia', 'Sem eletricidade'],
+  ['servicos', 'B4', 'Lixo', 'Sem coleta de lixo, direta ou indireta'],
+  ['padrao', 'V1', 'Renda', 'Renda por pessoa abaixo da linha'],
+  ['padrao', 'V2', 'Bens', 'Sem geladeira e sem máquina de lavar'],
+  ['educacao', 'E1', 'Frequência', 'Alguém de 6 a 17 anos fora da escola'],
+  ['educacao', 'E2', 'Atraso', 'Alguém de 6 a 17 anos com mais de dois anos de atraso escolar'],
+  ['educacao', 'E3', 'Escolaridade', 'Nenhum adulto de 20 anos ou mais com o ensino fundamental; para 60 anos ou mais, com os anos iniciais'],
+  ['protecao', 'P1', 'Emprego', 'Alguém de 15 a 65 anos sem trabalho, fora da força de trabalho ou em trabalho não remunerado'],
+  ['protecao', 'P2', 'Proteção', 'Ninguém de 16 anos ou mais contribui para a previdência nem recebe aposentadoria ou pensão'],
+];
+const ARR = [['1', 'Casal com filhos'], ['2', 'Casal sem filhos'], ['4', 'Monoparental'], ['3', 'Unipessoal'], ['5', 'Outros arranjos']];
+const REG = [['1', 'Norte'], ['2', 'Nordeste'], ['3', 'Sudeste'], ['4', 'Sul'], ['5', 'Centro-Oeste']];
+const RACA = [['1', 'Branca'], ['2', 'Preta'], ['3', 'Parda']], SETOR = [['1', 'Urbano'], ['2', 'Rural']];
+const COR = [1, 2, 3, 4, 5].map(i => `var(--c${i})`);
+const UFS = { AC: 'Acre', AL: 'Alagoas', AM: 'Amazonas', AP: 'Amapá', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MG: 'Minas Gerais', MS: 'Mato Grosso do Sul', MT: 'Mato Grosso', PA: 'Pará', PB: 'Paraíba', PE: 'Pernambuco', PI: 'Piauí', PR: 'Paraná', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RO: 'Rondônia', RR: 'Roraima', RS: 'Rio Grande do Sul', SC: 'Santa Catarina', SE: 'Sergipe', SP: 'São Paulo', TO: 'Tocantins' };
+
+/* ---------- Dica ---------- */
+const dica = $('dica');
+function mostrarDica(x, y, titulo, linhas) {
+  dica.replaceChildren(el('div', { className: 't', textContent: titulo }), ...linhas.map(([v, nome, cor]) => {
+    const l = el('div', { className: 'l' });
+    if (cor) { const t = el('span', { className: 'traco' }); t.style.background = cor; l.append(t); }
+    l.append(el('b', { textContent: v }), document.createTextNode(nome));
+    return l;
+  }));
+  dica.style.display = 'block';
+  const r = dica.getBoundingClientRect();
+  dica.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x + 14 + r.width > innerWidth ? x - r.width - 14 : x + 14)) + 'px';
+  dica.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, y - r.height - 12)) + 'px';
+}
+const esconderDica = () => { dica.style.display = 'none'; };
+addEventListener('scroll', esconderDica, { passive: true });
+const comDica = (e, titulo, linhas) => {
+  e.addEventListener('pointermove', v => mostrarDica(v.clientX, v.clientY, titulo, linhas)); e.addEventListener('pointerdown', v => mostrarDica(v.clientX, v.clientY, titulo, linhas));
+  e.addEventListener('focus', () => { const r = e.getBoundingClientRect(); mostrarDica(r.left + r.width / 2, r.top, titulo, linhas); });
+  e.addEventListener('pointerleave', esconderDica); e.addEventListener('blur', esconderDica);
+};
+
+/* ---------- Base comum dos gráficos por ano ---------- */
+function quadro(caixa, op) {
+  const L = caixa.clientWidth, A = op.altura, m = op.margem;
+  const x = a => m.l + (a - A0) / (A1 - A0) * (L - m.l - m.r), y = v => m.t + (op.max - v) / (op.max - op.min) * (A - m.t - m.b);
+  const s = sv('svg', { viewBox: `0 0 ${L} ${A}`, height: A, role: 'img', tabindex: 0, 'aria-label': op.rotulo + ' Use as setas para percorrer os anos.' });
+  const texto = (px, py, t, at = {}) => { const e = sv('text', { x: px, y: py, ...at }); e.textContent = t; s.append(e); return e; };
+  for (let v = op.min; v <= op.max + 1e-9; v += op.passo) {
+    s.append(sv('line', { x1: m.l, x2: L - m.r, y1: y(v), y2: y(v), stroke: Math.abs(v) < 1e-9 ? 'var(--eixo)' : 'var(--grade)', 'stroke-width': 1 }));
+    texto(m.l - 7, y(v) + 4, op.marca(v), { 'text-anchor': 'end' });
+  }
+  const larg = (L - m.l - m.r) / (A1 - A0), cada = larg * 5 > 42 ? 5 : 10, marcas = [A0];
+  for (let a = Math.ceil((A0 + 1) / cada) * cada; a < A1; a += cada) if ((a - A0) * larg > 34 && (A1 - a) * larg > 34) marcas.push(a);
+  marcas.push(A1); marcas.forEach(a => texto(x(a), A - 6, a, { 'text-anchor': a === A0 && m.l < 16 ? 'start' : 'middle' }));
+  let atual = null;
+  const ligar = (ir, limpar) => {
+    const perto = px => { let k = 0; ANOS.forEach((a, i) => { if (Math.abs(x(a) - px) < Math.abs(x(ANOS[k]) - px)) k = i; }); return k; };
+    const mover = e => { const r = s.getBoundingClientRect(); atual = perto(e.clientX - r.left); ir(atual, e.clientX, e.clientY); };
+    const sair = () => { atual = null; limpar(); esconderDica(); };
+    s.addEventListener('pointermove', mover); s.addEventListener('pointerdown', mover); s.addEventListener('pointerleave', sair); s.addEventListener('blur', sair);
+    s.addEventListener('keydown', e => {
+      const p = { ArrowLeft: -1, ArrowRight: 1, PageUp: -5, PageDown: 5 }[e.key];
+      if (p) { e.preventDefault(); atual = atual == null ? U : Math.max(0, Math.min(U, atual + p)); const r = s.getBoundingClientRect(); ir(atual, r.left + x(ANOS[atual]), r.top + 60); } else if (e.key === 'Escape') sair();
+    });
+  };
+  return { L, A, m, x, y, s, texto, ligar };
+}
+
+/* ---------- Linhas. Pontilhado onde faltam anos ---------- */
+function linhas(caixa, series, op) {
+  if (!caixa.clientWidth) return;
+  const q = quadro(caixa, { min: 0, marca: v => num(100 * v, 0) + '%', margem: { t: 14, r: 46, b: 26, l: 40 }, ...op }), { x, y, s } = q;
+  series.forEach(r => {
+    const cor = r.cor, larg = r.fina ? 1.5 : 2; let cheio = '', tracejado = '', antes = null;
+    r.dados.forEach((v, i) => {
+      if (v == null) return;
+      const p = x(ANOS[i]).toFixed(1) + ' ' + y(v).toFixed(1);
+      if (antes != null && ANOS[i] - ANOS[antes] === 1) cheio += 'L' + p;
+      else { if (antes != null) tracejado += `M${x(ANOS[antes]).toFixed(1)} ${y(r.dados[antes]).toFixed(1)}L${p}`; cheio += 'M' + p; }
+      antes = i;
+    });
+    s.prepend(sv('path', { d: tracejado, fill: 'none', stroke: cor, 'stroke-width': larg, 'stroke-dasharray': '1 5', 'stroke-linecap': 'round' }),
+      sv('path', { d: cheio, fill: 'none', stroke: cor, 'stroke-width': larg, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    if (r.nomeNaLinha) q.texto(x(A0) + 4, y(r.dados[0]) - 6, r.nomeNaLinha, { class: r.fina ? 'nome' : 'nome fim' });
+  });
+  const guia = sv('line', { y1: q.m.t, y2: q.A - q.m.b, stroke: 'var(--tinta2)', 'stroke-width': 1, visibility: 'hidden' }); s.append(guia);
+  const fortes = series.filter(r => !r.fina);
+  const bolas = fortes.map(r => { const c = sv('circle', { r: 4.5, fill: r.cor, stroke: 'var(--sup)', 'stroke-width': 2 }); s.append(c); return c; });
+  const por = i => bolas.forEach((c, k) => { const v = fortes[k].dados[i]; c.setAttribute('visibility', v == null ? 'hidden' : 'visible'); if (v != null) { c.setAttribute('cx', x(ANOS[i])); c.setAttribute('cy', y(v)); } });
+  por(U);
+  const fins = fortes.map(r => y(r.dados[U])).sort((a, b) => a - b);
+  if (fins.every((v, k) => !k || v - fins[k - 1] > 13)) fortes.forEach(r => q.texto(x(A1) + 8, y(r.dados[U]) + 4, r.fmt ? r.fmt(r.dados[U]) : pct(r.dados[U], 0), { class: 'fim' }));
+  (op.notas || []).forEach(([ano, t, acima]) => { const i = ANOS.indexOf(ano); if (i >= 0 && q.L > 620) { const v = y(series[0].dados[i]); if (acima) q.texto(x(ano) + 6, v - 8, t); else q.texto(x(ano), v + 22, t, { 'text-anchor': 'middle' }); } });
+  q.ligar((i, px, py) => {
+    guia.setAttribute('x1', x(ANOS[i])); guia.setAttribute('x2', x(ANOS[i])); guia.setAttribute('visibility', 'visible'); por(i);
+    mostrarDica(px, py, String(ANOS[i]), series.flatMap(r => [[(r.fmt || pct)(r.dados[i]), (typeof r.nome === 'function' ? r.nome(i) : r.nome) + (r.n ? ` (${inteiro(r.n[i])} entrevistas)` : ''), r.cor]]));
+  }, () => { guia.setAttribute('visibility', 'hidden'); por(U); });
+  caixa.replaceChildren(s);
+}
+
+/* ---------- Áreas que somam 100%. Mais claras onde faltam anos ---------- */
+function areas(caixa, series, op) {
+  if (!caixa.clientWidth) return;
+  const q = quadro(caixa, { min: 0, max: 1, passo: .25, marca: v => num(100 * v, 0) + '%', margem: { t: 14, r: 46, b: 26, l: 40 }, ...op }), { x, y, s } = q;
+  const base = ANOS.map(() => 0);
+  series.forEach(r => {
+    const topo = base.map((b, i) => b + r.dados[i]);
+    for (let i = 1; i < N; i++) s.append(sv('path', { d: `M${x(ANOS[i - 1])} ${y(base[i - 1])}L${x(ANOS[i - 1])} ${y(topo[i - 1])}L${x(ANOS[i])} ${y(topo[i])}L${x(ANOS[i])} ${y(base[i])}Z`, fill: r.cor, 'fill-opacity': ANOS[i] - ANOS[i - 1] === 1 ? 1 : .55, 'shape-rendering': 'crispEdges' }));
+    topo.forEach((t, i) => { base[i] = t; });
+    if (r !== series[series.length - 1]) s.append(sv('path', { d: topo.map((t, i) => (i ? 'L' : 'M') + x(ANOS[i]) + ' ' + y(t)).join(''), fill: 'none', stroke: 'var(--sup)', 'stroke-width': 2, class: 'vao' }));
+  });
+  s.append(...s.querySelectorAll('.vao'));
+  const guia = sv('line', { y1: q.m.t, y2: q.A - q.m.b, stroke: 'var(--tinta)', 'stroke-width': 1, visibility: 'hidden' }); s.append(guia);
+  q.ligar((i, px, py) => { guia.setAttribute('x1', x(ANOS[i])); guia.setAttribute('x2', x(ANOS[i])); guia.setAttribute('visibility', 'visible'); mostrarDica(px, py, String(ANOS[i]), [...series].reverse().map(r => [pct(r.dados[i]), r.nome, r.cor])); }, () => guia.setAttribute('visibility', 'hidden'));
+  caixa.replaceChildren(s);
+}
+
+/* ---------- Barras de distância ---------- */
+function barras(caixa, valores, op) {
+  if (!caixa.clientWidth) return;
+  const q = quadro(caixa, { marca: v => (v > 0 ? '+' : '') + num(v, 0), margem: { t: 14, r: 14, b: 26, l: 40 }, ...op }), { x, y, s } = q;
+  const w = Math.min(24, Math.max(2, (q.L - q.m.l - q.m.r) / (A1 - A0) - 2));
+  const bs = valores.map((v, i) => {
+    const h = Math.abs(y(v) - y(0)), r = Math.min(4, w / 2, h), e = x(ANOS[i]) - w / 2, d = e + w, z = y(0), t = y(v), o = v > 0 ? r : -r;
+    const b = sv('path', { d: `M${e} ${z}V${t + o}Q${e} ${t} ${e + r} ${t}H${d - r}Q${d} ${t} ${d} ${t + o}V${z}Z`, fill: v > 0 ? 'var(--mais)' : 'var(--menos)' });
+    s.append(b); return b;
+  });
+  q.ligar((i, px, py) => { bs.forEach((b, k) => b.setAttribute('opacity', k === i ? 1 : .45)); mostrarDica(px, py, String(ANOS[i]), [[pontos(valores[i]), op.unidade], [pct(D.H[i]), 'dos domicílios eram pobres']]); },
+    () => bs.forEach(b => b.setAttribute('opacity', 1)));
+  caixa.replaceChildren(s);
+}
+
+const legenda = (id, itens, classe) => $(id).replaceChildren(...itens.map(([nome, cor]) => { const t = el('i', { className: classe }); t.style.background = cor; return el('span', {}, t, nome); }));
+const linhaTab = (c, tag) => el('tr', {}, ...c.map(t => el(tag, { textContent: t })));
+const tabela = (id, cab, corpo) => $(id).replaceChildren(el('thead', {}, linhaTab(cab, 'th')), el('tbody', {}, ...corpo.map(c => linhaTab(c, 'td'))));
+const recente = f => ANOS.map((a, i) => f(a, i)).reverse();
+const teto = v => Math.ceil(v * 10 + 1e-9) / 10;
+
+/* ---------- Textos ---------- */
+const frase = (d, um = 'ponto') => { const v = Math.abs(d); return +v.toFixed(1) === 0 ? 'estável' : `${d < 0 ? 'queda' : 'alta'} de ${num(v)} ${v < 2 ? um : um + 's'}`; };
+const passo = ANOS[U] - ANOS[U - 1] === 1 ? 'no último ano' : `desde ${ANOS[U - 1]}`;
+document.querySelectorAll('.k').forEach(e => { e.textContent = K; });
+$('manchete').textContent = `${pct(D.H[U], 0)} dos domicílios brasileiros viviam em pobreza multidimensional em ${A1}`;
+$('resumo').textContent = `Em ${A0}, eram ${pct(D.H[0], 0)}. O índice reúne moradia, serviços básicos, padrão de vida, educação, emprego e proteção social, e não só a renda.`;
+const cartao = (rot, valor, sub) => el('div', { className: 'cartao' }, el('div', { className: 'rot', textContent: rot }), el('div', { className: 'valor', textContent: valor }), el('div', { className: 'rot', textContent: sub }));
+$('leituras').append(
+  cartao('Domicílios pobres (H)', pct(D.H[U]), `${frase(100 * (D.H[U] - D.H[U - 1]))} ${passo}`),
+  cartao('Intensidade da pobreza (A)', pct(D.A[U]), `das privações, em média, em cada domicílio pobre; ${pct(D.A[0], 0)} em ${A0}`),
+  cartao('Índice (MPI = H × A)', num(D.MPI[U], 3), `era ${num(D.MPI[0], 3)} em ${A0}; quanto mais perto de zero, menos pobreza`)
+);
+$('edicao').textContent = D.edicao.split('-').reverse().join('/'); $('ultimo').textContent = A1;
+$('linha').textContent = 'R$ ' + inteiro(Math.round(D.linha_renda));
+const ref = D.H.filter((_, i) => ANOS[i] >= 1995 && ANOS[i] <= 2014), media = ref.reduce((a, b) => a + b, 0) / ref.length, dist = D.H.map(v => 100 * (v - media));
+$('s-dist').textContent = `Em pontos percentuais. A média do período era de ${pct(media)} de domicílios pobres. Vermelho: acima dela. Azul: abaixo.`;
+$('s-k').textContent = `Em ${A1}, ${pct(D.limite.pct)} dos domicílios estão logo acima do corte, com ${pct(D.limite.score)} das privações. ` +
+  `Um corte um pouco mais alto deixaria a pobreza em ${pct(D.H[U] - D.limite.pct)}, em vez de ${pct(D.H[U])}. ` +
+  `A maioria desses domicílios (${pct(D.limite.renda_emprego_protecao, 0)}) soma três privações: renda, emprego e proteção social.`;
+
+// Participação de cada dimensão no total de privações: privação média x peso da dimensão
+const PARTE = (() => {
+  const w = Object.keys(DIM).map(d => REGRAS.filter(r => r[0] === d).reduce((s, r) => s + D.pesos[r[1]], 0));
+  const v = Object.keys(DIM).map((d, k) => D.dimensoes[d].map(x => x * w[k])), total = ANOS.map((_, i) => v.reduce((s, q) => s + q[i], 0));
+  return v.map(q => q.map((x, i) => x / total[i]));
+})();
+
+/* ---------- Tabelas ---------- */
+tabela('t-h', ['Ano', 'Pobres (H)', 'Intensidade (A)', 'MPI', 'Distância da média', 'Entrevistas'], recente((a, i) => [a, pct(D.H[i]), pct(D.A[i]), num(D.MPI[i], 3), pontos(dist[i]), inteiro(D.entrevistas[i])]));
+tabela('t-dim', ['Ano', ...Object.values(DIM), ...Object.values(DIM).map(n => n + ', participação')], recente((a, i) => [a, ...Object.keys(DIM).map(d => pct(D.dimensoes[d][i])), ...PARTE.map(q => pct(q[i]))]));
+tabela('t-cor', ['Ano', ...RACA.map(r => r[1])], recente((a, i) => [a, ...RACA.map(([c]) => pct(D.cor[c][i]))]).filter(l => l[1] !== '–'));
+tabela('t-set', ['Ano', ...SETOR.map(r => r[1])], recente((a, i) => [a, ...SETOR.map(([c]) => pct(D.setor[c][i]))]));
+const vezes = i => num(D.cor['3'][i] / D.cor['1'][i], 1);
+$('s-cor').textContent = `Em ${A1}, a pobreza entre pardos era ${vezes(U)} vezes a dos brancos; em 1987, ${vezes(ANOS.indexOf(1987))}. Amarelos e indígenas têm poucas entrevistas. Não há esse dado em 1981 e de 1983 a 1985.`;
+tabela('t-reg', ['Ano', ...REG.map(r => r[1])], recente((a, i) => [a, ...REG.map(([c]) => num(D.regioes[c][i], 3))]));
+tabela('t-arr', ['Ano', ...ARR.flatMap(([, n]) => [n, n + ', homem', n + ', mulher'])], recente((a, i) => [a, ...ARR.flatMap(([c]) => [pct(D.tipos[c][i]), pct(D.arranjos[c + '1'].H[i]), pct(D.arranjos[c + '2'].H[i])])]));
+const cortes = Object.keys(D.sensibilidade).sort((a, b) => a - b), nomeK = k => num(100 * k, 0) + '%';
+tabela('t-k', ['Ano', ...cortes.map(k => 'Corte de ' + nomeK(k))], recente((a, i) => [a, ...cortes.map(k => pct(D.sensibilidade[k][i]))]));
+const anosUF = Object.keys(D.uf).sort();
+tabela('t-uf', ['UF', ...anosUF], Object.keys(UFS).sort((a, b) => (D.uf[A1][b] ?? 0) - (D.uf[A1][a] ?? 0)).map(u => [UFS[u], ...anosUF.map(a => pct(D.uf[a][u]))]));
+$('t-regras').replaceChildren(el('thead', {}, linhaTab(['Dimensão', 'Indicador', 'Quando há privação', 'Peso'], 'th')),
+  el('tbody', {}, ...REGRAS.map(([d, c, n, t], i) => linhaTab([i && REGRAS[i - 1][0] === d ? '' : DIM[d], n, t, pct(D.pesos[c])], 'td'))));
+
+/* ---------- Mapas ---------- */
+const FAIXAS = [.15, .30, .45, .60], NOMES = ['até 15%', '15% a 30%', '30% a 45%', '45% a 60%', 'mais de 60%'];
+legenda('l-uf', [...NOMES.map((n, i) => [n, `var(--m${i + 1})`]), ['sem dado ou poucas entrevistas', 'var(--vazio)']], 'quad');
+$('g-uf').replaceChildren(...anosUF.map(a => {
+  const s = sv('svg', { viewBox: `-2 -2 ${MAPA.largura + 4} ${MAPA.altura + 4}`, role: 'group', 'aria-label': `Mapa de ${a}. Os valores estão na tabela.` });
+  Object.keys(MAPA.uf).forEach(u => {
+    const v = D.uf[a][u], p = sv('path', { d: MAPA.uf[u], 'fill-rule': 'evenodd' });
+    p.style.fill = v == null ? 'var(--vazio)' : `var(--m${FAIXAS.filter(f => v >= f).length + 1})`;
+    comDica(p, `${UFS[u]}, ${a}`, [v == null ? ['Sem dado', ''] : [pct(v), 'dos domicílios eram pobres']]);
+    s.append(p);
+  });
+  return el('div', {}, el('h3', { textContent: a }), s);
+}));
+
+/* ---------- Indicadores ---------- */
+legenda('l-ind', [[A0, 'var(--fundo)'], [A1, 'var(--s1)']], 'bola');
+const maxInd = teto(Math.max(...REGRAS.map(([, c]) => Math.max(D.indicadores[c][0], D.indicadores[c][U]))));
+$('g-ind').replaceChildren(...Object.keys(DIM).map(d => el('div', {}, el('h3', { textContent: DIM[d] }), ...REGRAS.filter(r => r[0] === d).map(([, c, nome, t]) => {
+  const v0 = D.indicadores[c][0], v1 = D.indicadores[c][U], em = v => 100 * v / maxInd;
+  const liga = el('i', { className: 'liga' }), p0 = el('i', { className: 'pt' }), p1 = el('i', { className: 'pt' });
+  liga.style.left = em(Math.min(v0, v1)) + '%'; liga.style.width = Math.abs(em(v1) - em(v0)) + '%';
+  p0.style.left = em(v0) + '%'; p1.style.left = em(v1) + '%'; p0.style.background = 'var(--fundo)'; p1.style.background = 'var(--s1)';
+  const l = el('div', { className: 'ind', tabIndex: 0 }, el('span', { textContent: nome }), el('div', { className: 'pista' }, liga, p0, p1), el('span', {}, pct(v0, 0) + ' → ', el('b', { textContent: pct(v1, 0) })));
+  comDica(l, t, [[pct(v0), `em ${A0}`], [pct(v1), `em ${A1}`], [pct(D.pesos[c]), 'do peso do índice']]);
+  return l;
+}))));
+
+/* ---------- Desenho dos gráficos que dependem da largura ---------- */
+function painel(id, itens, series, op) {
+  const caixas = itens.map(([c, n]) => { const g = el('div', { className: 'graf' }); return [c, n, g, el('div', {}, el('h3', { textContent: n }), g)]; });
+  $(id).replaceChildren(...caixas.map(c => c[3]));
+  caixas.forEach(([c, n, g]) => linhas(g, series(c), { ...op, rotulo: `${n}, por ano.` }));
+}
+// Sexto quadro do painel, com legenda própria
+function extra(id, titulo, nomes, classe, desenho) {
+  const g = el('div', { className: 'graf' }), l = el('div', { className: 'legenda' }, ...nomes.map((n, i) => { const t = el('i', { className: classe }); t.style.background = COR[i]; return el('span', {}, t, n); }));
+  $(id).append(el('div', {}, el('h3', { textContent: titulo }), g, l)); desenho(g);
+}
+function desenhar() {
+  linhas($('g-h'), [{ nome: 'dos domicílios eram pobres', cor: 'var(--s1)', dados: D.H }], { altura: 340, max: teto(Math.max(...D.H)), passo: .1, rotulo: 'Domicílios pobres, por ano.', notas: [[1986, 'Plano Cruzado'], [1995, 'Plano Real', 1]] });
+  legenda('l-a', [['Intensidade (A)', 'var(--s1)'], ['Índice (MPI)', 'var(--s2)']], 'traco');
+  linhas($('g-a'), [{ nome: 'de intensidade (A)', cor: 'var(--s1)', dados: D.A }, { nome: i => `de MPI, ou ${num(D.MPI[i], 3)}`, cor: 'var(--s2)', dados: D.MPI }], { altura: 250, max: .6, passo: .2, rotulo: 'Intensidade da pobreza e MPI, por ano.' });
+  const lim = v => 10 * Math.ceil(Math.abs(v) / 10);
+  barras($('g-dist'), dist, { altura: 250, min: -lim(Math.min(...dist)), max: lim(Math.max(...dist)), passo: 10, unidade: 'pontos em relação à média', rotulo: 'Distância da média de 1995 a 2014, por ano.' });
+  painel('g-dim', Object.entries(DIM), d => [{ nome: 'do máximo possível', cor: COR[Object.keys(DIM).indexOf(d)], dados: D.dimensoes[d] }], { altura: 170, max: teto(Math.max(...Object.values(D.dimensoes).flat())), passo: .2 });
+  extra('g-dim', 'Participação no total', Object.values(DIM), 'quad', g => areas(g, Object.values(DIM).map((nome, i) => ({ nome, cor: COR[i], dados: PARTE[i] })), { altura: 170, rotulo: 'Participação de cada dimensão no total de privações, por ano.' }));
+  legenda('l-arr', [['Homem', 'var(--s1)'], ['Mulher', 'var(--s2)']], 'traco');
+  painel('g-arr', ARR, c => [['1', 'homem', 'var(--s1)'], ['2', 'mulher', 'var(--s2)']].map(([s, nome, cor]) => ({ nome, cor, dados: D.arranjos[c + s].H, n: D.arranjos[c + s].n })), { altura: 190, max: .8, passo: .2 });
+  extra('g-arr', 'Os cinco arranjos', ARR.map(a => a[1]), 'traco', g => linhas(g, ARR.map(([c, nome], i) => ({ nome: nome.toLowerCase(), cor: COR[i], dados: D.tipos[c] })), { altura: 190, max: .8, passo: .2, rotulo: 'Domicílios pobres nos cinco arranjos, por ano.' }));
+  const pares = (g, l, lista, dados, max, rotulo) => { legenda(l, lista.map(([, n], i) => [n, COR[i]]), 'traco'); linhas($(g), lista.map(([c, nome], i) => ({ nome: nome.toLowerCase(), cor: COR[i], dados: dados[c] })), { altura: 270, max, passo: .2, rotulo }); };
+  pares('g-cor', 'l-cor', RACA, D.cor, 1, 'Domicílios pobres por cor ou raça, por ano.');
+  pares('g-set', 'l-set', SETOR, D.setor, 1, 'Domicílios pobres nas áreas urbana e rural, por ano.');
+  legenda('l-reg', REG.map(([, n], i) => [n, COR[i]]), 'traco');
+  linhas($('g-reg'), REG.map(([c, nome], i) => ({ nome, cor: COR[i], dados: D.regioes[c], fmt: v => num(v, 3) })), { altura: 320, max: teto(Math.max(...Object.values(D.regioes).flat())), passo: .1, marca: v => num(v, 1), rotulo: 'MPI por região, por ano.' });
+  linhas($('g-k'), cortes.map(k => ({ nome: `com corte de ${nomeK(k)}`, cor: +k === D.k ? 'var(--s1)' : 'var(--fundo)', fina: +k !== D.k, dados: D.sensibilidade[k], nomeNaLinha: nomeK(k) })), { altura: 360, max: teto(Math.max(...Object.values(D.sensibilidade).flat())), passo: .2, rotulo: 'Domicílios pobres em cada corte, por ano.' });
+}
+let larg = 0; new ResizeObserver(() => { if (innerWidth !== larg) { larg = innerWidth; desenhar(); } }).observe(document.body);
+desenhar();
+})();
+</script>
+</body>
+</html>

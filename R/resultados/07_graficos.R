@@ -256,12 +256,18 @@ analyse_mpi <- function(
     ) |> purrr::map(.normalizar_geo)
   }
   
+  # Nos mapas por UF e arranjo, grupos com menos entrevistas que isto ficam em cinza
+  MIN_ENTREVISTAS <- 30
+  nota_cinza      <- paste0('Cinza: menos de ', MIN_ENTREVISTAS, ' entrevistas ou UF inexistente no ano. ')
+  
   limites_escala <- dt |>
     dplyr::filter(ano %in% anos_maps) |>
     dplyr::reframe(
       score_medio = weighted.mean(score, w = peso, na.rm = T),
+      entrevistas = sum(!is.na(score)),
       .by = c(ano, uf, arranjo_full)
     ) |>
+    dplyr::filter(entrevistas >= MIN_ENTREVISTAS) |>
     dplyr::reframe(lim = range(score_medio, na.rm = T)) |>
     dplyr::pull(lim)
   
@@ -965,7 +971,8 @@ analyse_mpi <- function(
     uf_geo   <- shapefiles[[as.character(ano_geo)]]
     score_uf <- dt |>
       dplyr::filter(ano == ano_ref) |>
-      dplyr::summarise(score_medio = weighted.mean(score,w = peso,na.rm = T), .by = c(uf,arranjo_full)) |>
+      dplyr::summarise(score_medio = weighted.mean(score,w = peso,na.rm = T), entrevistas = sum(!is.na(score)), .by = c(uf,arranjo_full)) |>
+      dplyr::mutate(score_medio = dplyr::if_else(entrevistas >= MIN_ENTREVISTAS, score_medio, NA_real_)) |>
       tidyr::complete(uf = unique(uf_geo$abbrev_state), arranjo_full = ordem_arranjo, fill = list(score_medio = NA_real_)) |>
       dplyr::mutate(
         tipo_arranjo = factor(tipo_mapa_vec[as.character(arranjo_full)],levels = niveis_tipo),
@@ -983,7 +990,7 @@ analyse_mpi <- function(
         labels = scales::label_number(decimal.mark = ',',accuracy = 0.01),
         guide = colorbar_padrao('Score médio')
       ) +
-      ggplot2::labs(title = paste0('Score médio de privação por arranjo domiciliar: ',ano_ref), caption = caption_base) +
+      ggplot2::labs(title = paste0('Score médio de privação por arranjo domiciliar: ',ano_ref), caption = paste0(nota_cinza, caption_base)) +
       theme_mapa()
   }
   
@@ -1274,7 +1281,7 @@ analyse_mpi <- function(
       ggplot2::scale_color_manual(values = c('claro' = 'white', 'escuro' = 'grey20'),guide = 'none') +
       ggplot2::scale_x_continuous(breaks = anos_dt,expand = ggplot2::expansion(mult = c(0,0))) +
       ggplot2::labs(title = 'Taxa de privação por indicador e ano: Brasil',
-                    subtitle = 'Proporção ponderada dos domicílios privados em cada indicador',
+                    subtitle = 'Proporção ponderada dos domicílios com privação em cada indicador',
                     x = NULL,y = NULL,caption = caption_base) +
       theme_artigo() +
       ggplot2::theme(
@@ -1359,7 +1366,7 @@ analyse_mpi <- function(
       ggplot2::scale_color_manual(values = c('claro' = 'white', 'escuro' = 'grey20'),guide = 'none') +
       ggplot2::facet_grid(dim_y~dim_x,scales = 'free',space = 'free',switch = 'both') +
       ggplot2::labs(title = paste0('Matriz de co-ocorrência de privações: ',ano_ref),
-                    subtitle = 'Proporção ponderada dos domicílios privados simultaneamente em cada par (%)\nDiagonal = taxa de privação individual',
+                    subtitle = 'Proporção ponderada dos domicílios com privação simultânea em cada par (%)\nDiagonal = taxa de privação individual',
                     x = NULL,y = NULL,caption = caption_base) +
       theme_artigo() +
       ggplot2::theme(
@@ -1389,7 +1396,7 @@ analyse_mpi <- function(
       scale_x_anos() +
       ggplot2::scale_y_continuous(limits = c(0,NA),labels = scales::label_number(decimal.mark = ',',accuracy = 1,suffix = '%'),expand = ggplot2::expansion(mult = c(0,0.05))) +
       ggplot2::labs(title = 'Evolução da co-ocorrência de privações: Brasil',
-                    subtitle = 'Proporção ponderada dos domicílios privados simultaneamente em pares selecionados',
+                    subtitle = 'Proporção ponderada dos domicílios com privação simultânea em pares selecionados',
                     x = NULL,y = 'Co-ocorrência (%)',caption = caption_base) +
       theme_artigo() +
       ggplot2::guides(color = ggplot2::guide_legend(nrow = 2,override.aes = list(linewidth = 2.5)))
@@ -1786,8 +1793,10 @@ analyse_mpi <- function(
         H   = weighted.mean(score >= k_ref,        w = peso,             na.rm = TRUE),
         A   = weighted.mean(score[score >= k_ref], w = peso[score >= k_ref], na.rm = TRUE),
         MPI = 100 * H * A,
+        entrevistas = sum(!is.na(score)),
         .by = c(ano, uf, arranjo_full)
       ) |>
+      dplyr::mutate(MPI = dplyr::if_else(entrevistas >= MIN_ENTREVISTAS, MPI, NA_real_)) |>
       tidyr::pivot_wider(
         id_cols      = c(uf, arranjo_full),
         names_from   = ano,
@@ -1826,7 +1835,7 @@ analyse_mpi <- function(
         title    = paste0('Varia\u00e7\u00e3o do MPI por UF e arranjo domiciliar \u2014 ',
                           min(anos_maps), ' \u2192 ', max(anos_maps)),
         subtitle = paste0('Diferen\u00e7a absoluta em pontos percentuais (k = ', k_txt, ')'),
-        caption  = caption_base
+        caption  = paste0(nota_cinza, caption_base)
       ) +
       theme_mapa()
   }
