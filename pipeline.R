@@ -1,5 +1,5 @@
 # =======================================================================================
-# mpiPnad — Pipeline de execução
+# mpiPnad - Pipeline de execução
 # Autor: Pier De Maria
 # Repositório: https://github.com/dpierf/mpiPnad
 #
@@ -37,7 +37,7 @@ if (requireNamespace('mpipnad', quietly = TRUE)) {
   remove.packages('mpipnad')
 }
 pak::pak('dpierf/mpiPnad', upgrade = TRUE, dependencies = TRUE)
-require(mpipnad)
+require(mpipnad, attach.required = TRUE)
 
 
 # 1. DOWNLOAD E PROCESSAMENTO ===========================================================
@@ -75,7 +75,7 @@ mpi_summary <- resume_mpi(
 mpi_summary |> write.table('mpi_summary.csv', sep = ';', dec = ',')
 
 # Gráficos e tabelas para análise descritiva (salva em output/graphs/)
-analyse_mpi(dt = resultado$mpi_pnad)
+analyse_mpi(dt = resultados$mpi_pnad)
 
 
 # 4. MODELAGEM ECONOMÉTRICA =============================================================

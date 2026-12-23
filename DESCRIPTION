@@ -13,6 +13,7 @@ Roxygen: list(markdown = TRUE)
 Imports: 
     archive,
     arrow,
+    bit64,
     bs4Dash,
     cli,
     cluster,

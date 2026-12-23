@@ -42,18 +42,21 @@ vignettes/*.pdf
 *.rdb
 *.rdx
 
-# pkgdown site
-docs/
-
 # translation temp files
 po/*~
 
 # RStudio Connect folder
 rsconnect/
 
-# Pastas
-data/01_raw/
-data/02_processed/
-data/03_filtered/
+# Dados: microdados do IBGE e bases geradas (o pipeline baixa e recria tudo)
+data/
+
+# Resultados pesados, recriados pelo pipeline
 output/models/
 output/graphs/
+
+# Auditoria interna: fora do repositorio publico por enquanto
+auditoria/
+
+# Registros de execucao
+logs/

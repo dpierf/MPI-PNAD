@@ -1,746 +1,209 @@
-# ── Tabela unificada de salário mínimo (1981–2025) ────────────────────────────
-
-.sm_pnad <- data.table::data.table(
-  ano = c(1981:2025),
-  valor = as.double(c(
-    # PNAD Anual (1981–2015)
-    8464.80, 16608, 34776, 97176, 333120, 804, 2400, 18960, 249.48, 6056.31,
-    42000, 522186.90, 9606, 70, 100, 112, 120, 130, 136, 151, 180, 200, 240,
-    260, 300, 350, 380, 415, 465, 510, 545, 622, 678, 724, 788,
-    # PNAD Contínua (2016–2025)
-    880, 937, 954, 998, 1045, 1100, 1212, 1320, 1412, 1518
-  ))
-)
+# ==============================================================================
+# Indicadores do MPI-LA por morador. Todos valem 1 (com privação) ou 0 (sem privação).
+#
+# Variáveis e códigos de cada ano ficam em .dicionario(), no comum.R. Aqui ficam só as
+# regras. D, B e V são do domicílio (repetidos em cada morador); E e P são da pessoa e
+# viram do domicílio em aggcalc_pnad().
+# ==============================================================================
 
 
-# ── Implementação interna — PNAD Anual ────────────────────────────────────────
+# ── Regras que mudam entre as fases da pesquisa ───────────────────────────────
 
-.rowcalc_impl_A <- function(dt) {
-  
-  .cols_existentes <- names(dt)
-  
-  safe_get <- function(dt, nm) {
-    if (nm %in% .cols_existentes) {
-      v <- dt[[nm]]
-      if (is.numeric(v)) as.double(v) else v
-    } else NA_real_
+# B1 - ÁGUA. Urbano: rede geral canalizada dentro de casa. Rural: aceita também a rede ou
+# o poço/nascente na propriedade. 'Na propriedade' só é perguntado em 1992-2015; nos
+# demais anos, é aproximado.
+.agua <- function(x, ano, urbano) {
+  if (ano <= 1990) {
+    # 1-3: rede, poço e outra, com canalização interna; 4-6: os mesmos, sem canalização
+    adequada <- fifelse(urbano, x('agua') == 1, x('agua') %in% c(1, 2, 4, 5))
+    return(fifelse(is.na(.privado(x('agua'), 0)), NA_real_, as.double(!adequada)))
   }
-  
-  ## TRATAMENTOS INICIAIS =========================================================
-  
-  # FILTRO DE RESPOSTA ----
-  dt[, resposta := fcase(
-    ano %between% c(1981,1990), safe_get(dt, 'v0107'),
-    ano %between% c(1992,2015), safe_get(dt, 'v0104')
-  )]
-  
-  dt <- dt[(ano %between% c(1981,1990) & !is.na(resposta)) |
-             (ano %between% c(1992,2015) & resposta == 1)]
-  
-  
-  # VARIAVEIS INTERMEDIARIAS ----
-  dt[, `:=` (
-    peso = fcase(
-      ano %between% c(1981,1989), safe_get(dt, 'v9981'),
-      ano == 1990,                safe_get(dt, 'v1091'),
-      ano %between% c(1992,2015), safe_get(dt, 'v4729')
-    ),
-    sexo_ref = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0303'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0302')
-    ),
-    cor_ref = fcase(
-      ano == 1982,                safe_get(dt, 'v6302'),
-      ano == 1986,                safe_get(dt, 'v2201'),
-      ano %between% c(1987,1990), safe_get(dt, 'v0304'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0404')
-    ),
-    uf_ref = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0010'),
-      ano %between% c(1992,2015), safe_get(dt, 'uf')
-    ),
-    local1 = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0003'),
-      ano %between% c(1992,2015), safe_get(dt, 'v4105')
-    ),
-    local2 = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0005'),
-      ano %between% c(1992,2015), safe_get(dt, 'v4107')
-    ),
-    num_familia = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0307'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0403')
-    ),
-    cond_familia = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0306'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0402')
-    ),
-    pessoas_dom = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0107'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0105')
-    ),
-    comodos = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0211'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0205')
-    ),
-    telhado = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0205'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0204')
-    ),
-    posse = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0212'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0207')
-    ),
-    luz = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0210'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0219')
-    ),
-    lixo = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0209'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0218')
-    ),
-    agua = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0214'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0224')
-    ),
-    renda_raw = fcase(
-      ano %between% c(1981,1990), as.numeric(safe_get(dt, 'v0410')),
-      ano %between% c(1992,2015), as.numeric(safe_get(dt, 'v4614'))
-    ),
-    geladeira = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0216'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0228')
-    ),
-    fogao = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0207'),
-      ano %between% c(1992,2015), pmin(safe_get(dt, 'v0221'), safe_get(dt, 'v0222'), na.rm = TRUE)
-    ),
-    idade = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0805'),
-      ano %between% c(1992,2015), safe_get(dt, 'v8005')
-    ),
-    freq = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0314'),
-      ano %between% c(1992,2015), safe_get(dt, 'v0602')
-    ),
-    anos = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v0318'),
-      ano %between% c(1992,2006), safe_get(dt, 'v4703'),
-      ano %between% c(2007,2015), safe_get(dt, 'v4803')
-    ),
-    ocup = fcase(
-      ano == 2001,                safe_get(dt, 'v4755'),
-      ano %between% c(1981,1990), safe_get(dt, 'v0501'),
-      ano %between% c(1992,2006), safe_get(dt, 'v4705'),
-      ano %between% c(2007,2015), safe_get(dt, 'v4805')
-    ),
-    remun = fcase(
-      ano == 2001,                safe_get(dt, 'v4756'),
-      ano %between% c(1981,1990), safe_get(dt, 'v0505'),
-      ano %between% c(1992,2015), safe_get(dt, 'v4706')
-    ),
-    ativo = fcase(
-      ano == 2001, safe_get(dt, 'v4754'),
-      default =    safe_get(dt, 'v4704')
-    ),
-    inss = fcase(
-      ano == 2001,                safe_get(dt, 'v4761'),
-      ano %between% c(1981,1990), safe_get(dt, 'v0511'),
-      ano %between% c(1992,2015), safe_get(dt, 'v4711')
-    ),
-    apos = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v5280'),
-      ano %between% c(1992,2015), safe_get(dt, 'v9122')
-    ),
-    pens = fcase(
-      ano %between% c(1981,1990), safe_get(dt, 'v5281'),
-      ano %between% c(1992,2015), safe_get(dt, 'v9123')
-    )
-  )]
-  
-  # PSU e STRATA ----
-  .psu <- function(x) substr(as.character(x), 3, 6)
-  .str <- function(x) substr(as.character(x), 1, 2)
-  
-  dt[, `:=`(
-    psu = fcase(
-      ano %in% c(1983, 1990),      as.character(safe_get(dt, 'v0103')),
-      ano %between% c(1992, 2015), as.character(safe_get(dt, 'v4618')),
-      ano %between% c(1981, 1989), .psu(safe_get(dt, 'v0101'))
-    ),
-    strata = fcase(
-      ano %in% c(1983, 1990),      as.character(safe_get(dt, 'v0102')),
-      ano %between% c(1992, 2015), as.character(safe_get(dt, 'v4617')),
-      ano %between% c(1981, 1989), .str(safe_get(dt, 'v0101'))
-    )
-  )]
-  
-  dt[, `:=` (
-    psu    = paste0(ano, '_', uf_ref, '_', psu),
-    strata = paste0(ano, '_', uf_ref, '_', strata)
-  )]
-  
-  
-  # VARIAVEIS SOCIODEMOGRAFICAS ----
-  dt[, `:=` (
-    sexo = fcase(
-      ano %between% c(1981,1990) & sexo_ref == 1, 'H',
-      ano %between% c(1981,1990) & sexo_ref == 3, 'M',
-      ano %between% c(1992,2015) & sexo_ref == 2, 'H',
-      ano %between% c(1992,2015) & sexo_ref == 4, 'M'
-    ),
-    raca = fcase(
-      ano %in% c(1981,1983,1984,1985),           'Nd',
-      ano == 1982 & cor_ref == 1,                'Br',
-      ano == 1982 & cor_ref == 3,                'Pr',
-      ano == 1982 & cor_ref == 5,                'Pd',
-      ano == 1982 & cor_ref == 7,                'Am',
-      ano == 1982,                               'Nd',
-      ano == 1986 & cor_ref == 2,                'Br',
-      ano == 1986 & cor_ref == 4,                'Pr',
-      ano == 1986 & cor_ref == 6,                'Pd',
-      ano == 1986 & cor_ref == 8,                'Am',
-      ano == 1986,                               'Nd',
-      ano %between% c(1987,2015) & cor_ref == 8, 'Am',
-      ano %between% c(1987,2015) & cor_ref == 2, 'Br',
-      ano %between% c(1987,2015) & cor_ref == 4, 'Pr',
-      ano %between% c(1987,2015) & cor_ref == 6, 'Pd',
-      ano %between% c(1987,2015) & cor_ref == 0, 'In',
-      ano %between% c(1987,2015),                'Nd'
-    ),
-    uf = fcase(
-      (ano %between% c(1981,1990) & uf_ref == 71) | (ano %between% c(1992,2015) & uf_ref == 11), 'RO',
-      (ano %between% c(1981,1990) & uf_ref == 72) | (ano %between% c(1992,2015) & uf_ref == 12), 'AC',
-      (ano %between% c(1981,1990) & uf_ref == 73) | (ano %between% c(1992,2015) & uf_ref == 13), 'AM',
-      (ano %between% c(1981,1990) & uf_ref == 74) | (ano %between% c(1992,2015) & uf_ref == 14), 'RR',
-      (ano %between% c(1981,1990) & uf_ref == 75) | (ano %between% c(1992,2015) & uf_ref == 15), 'PA',
-      (ano %between% c(1981,1990) & uf_ref == 76) | (ano %between% c(1992,2015) & uf_ref == 16), 'AP',
-      ano %between% c(1992,2015) & uf_ref == 17,                                                'TO',
-      (ano %between% c(1981,1990) & uf_ref == 51) | (ano %between% c(1992,2015) & uf_ref == 21), 'MA',
-      (ano %between% c(1981,1990) & uf_ref == 52) | (ano %between% c(1992,2015) & uf_ref == 22), 'PI',
-      (ano %between% c(1981,1990) & uf_ref == 53) | (ano %between% c(1992,2015) & uf_ref == 23), 'CE',
-      (ano %between% c(1981,1990) & uf_ref == 54) | (ano %between% c(1992,2015) & uf_ref == 24), 'RN',
-      (ano %between% c(1981,1990) & uf_ref == 55) | (ano %between% c(1992,2015) & uf_ref == 25), 'PB',
-      (ano %between% c(1981,1990) & uf_ref == 56) | (ano %between% c(1992,2015) & uf_ref == 26), 'PE',
-      (ano %between% c(1981,1990) & uf_ref == 57) | (ano %between% c(1992,2015) & uf_ref == 27), 'AL',
-      (ano %between% c(1981,1990) & uf_ref == 58) | (ano %between% c(1992,2015) & uf_ref == 28), 'SE',
-      (ano %between% c(1981,1990) & uf_ref %in% c(59,60))    | (ano %between% c(1992,2015) & uf_ref == 29), 'BA',
-      (ano %between% c(1981,1990) & uf_ref %in% c(41,42,44)) | (ano %between% c(1992,2015) & uf_ref == 31), 'MG',
-      (ano %between% c(1981,1990) & uf_ref == 43)             | (ano %between% c(1992,2015) & uf_ref == 32), 'ES',
-      (ano %between% c(1981,1990) & uf_ref %between% c(11,14))| (ano %between% c(1992,2015) & uf_ref == 33), 'RJ',
-      (ano %between% c(1981,1990) & uf_ref %between% c(20,29))| (ano %between% c(1992,2015) & uf_ref == 35), 'SP',
-      (ano %between% c(1981,1990) & uf_ref %in% c(30,31,37)) | (ano %between% c(1992,2015) & uf_ref == 41), 'PR',
-      (ano %between% c(1981,1990) & uf_ref == 32)             | (ano %between% c(1992,2015) & uf_ref == 42), 'SC',
-      (ano %between% c(1981,1990) & uf_ref %between% c(33,35))| (ano %between% c(1992,2015) & uf_ref == 43), 'RS',
-      (ano %between% c(1981,1990) & uf_ref == 81)             | (ano %between% c(1992,2015) & uf_ref == 50), 'MS',
-      (ano %between% c(1981,1990) & uf_ref == 82)             | (ano %between% c(1992,2015) & uf_ref == 51), 'MT',
-      (ano %between% c(1981,1990) & uf_ref == 83)             | (ano %between% c(1992,2015) & uf_ref == 52), 'GO',
-      (ano %between% c(1981,1990) & uf_ref == 61)             | (ano %between% c(1992,2015) & uf_ref == 53), 'DF'
-    ),
-    setor = fcase(
-      ano %between% c(1981,1990) & local1 %in% c(1,3),   'U',
-      ano %between% c(1992,2015) & local1 %in% c(1,2,3), 'U',
-      default = 'R'
-    ),
-    area = fcase(local2 == 1, 'RM', default = 'UF'),
-    familiaid = paste(domicilioid, num_familia, sep = '_')
-  )]
-  
-  # ARRANJO FAMILIAR E COMPOSICAO DO DOMICILIO ----
-  dt[, pessoas_fam := sum(!cond_familia %in% c(6,7,8), na.rm = TRUE), by = domicilioid]
-  
-  dt[, `:=` (
-    sexo_chefe  = sexo[cond_familia == 1][1],
-    tem_conjuge = fifelse(any(cond_familia == 2, na.rm = TRUE), 'S', 'N'),
-    tem_filhos  = fifelse(any(cond_familia == 3, na.rm = TRUE), 'S', 'N'),
-    agregados   = fifelse(any(cond_familia > 4,  na.rm = TRUE), 'S', 'N')
-  ), by = domicilioid]
-  
-  dt[, arranjo_familiar := paste0(sexo_chefe, tem_conjuge, tem_filhos)]
-  dt[, n_familias_dom   := uniqueN(familiaid), by = domicilioid]
-  dt[, convivencia      := fcase(
-    n_familias_dom == 1,                   'U',
-    n_familias_dom > 1 & num_familia == 1, 'P',
-    n_familias_dom > 1 & num_familia != 1, 'S'
-  )]
-  
-  dt[, `:=` (
-    domicilioid = as.character(domicilioid),
-    familiaid   = as.character(familiaid)
-  )]
-  
-  ## ATRIBUTOS DO MPI-LA ==========================================================
-  
-  # GRUPO D - MORADIA ----
-  dt[, `:=`(
-    d1a = fcase(
-      is.na(safe_get(dt, 'v0203')) | safe_get(dt, 'v0203') == 9,           NA_real_,
-      ano %between% c(1981,1990) & safe_get(dt, 'v0203') %in% c(0,2),  0,
-      ano %between% c(1992,2015) & safe_get(dt, 'v0203') %in% c(1,2),  0,
-      default = 1
-    ),
-    d1b = fcase(
-      ano > 1990,                                                   NA_real_,
-      is.na(safe_get(dt, 'v0204')) | safe_get(dt, 'v0204') == 9,            NA_real_,
-      safe_get(dt, 'v0204') %in% c(1,3,5),                              0,
-      default = 1
-    ),
-    d1c = fcase(
-      is.na(telhado) | telhado == 9,                               NA_real_,
-      ano %between% c(1981,1990) & telhado %in% c(0,2,4,6),        0,
-      ano %between% c(1992,2015) & telhado %in% c(1,2,3,4),        0,
-      default = 1
-    )
-  )]
-  
-  dt[, D1 := {
-    vals <- cbind(d1a, d1b, d1c)
-    res  <- rowMeans(vals, na.rm = TRUE)
-    res[is.nan(res)] <- NA_real_
-    res
-  }]
-  
-  dt[, D2 := {
-    razao <- pessoas_dom / comodos
-    fcase(
-      is.na(comodos) | comodos == 99 | comodos <= 0 | is.na(pessoas_dom) | pessoas_dom <= 0, NA_real_,
-      razao >= 3, 1,
-      razao >= 2, 0.5,
-      default = 0
-    )
-  }]
-  
-  dt[, D3 := fcase(
-    is.na(posse) | posse == 9,                        NA_real_,
-    ano %between% c(1981,1990) & posse %in% c(0,2,4), 0,
-    ano %between% c(1992,2015) & posse %in% c(1,2,3), 0,
-    default = 1
-  )]
-  
-  # GRUPO B - SERVICOS BASICOS ----
-  dt[, B1 := fcase(
-    ano %between% c(1981,1990) & (is.na(safe_get(dt, 'v0206')) | safe_get(dt, 'v0206') == 9),                              NA_real_,
-    ano %between% c(1981,1990) & safe_get(dt, 'v0206') == 1         & setor == 'U',                                    0,
-    ano %between% c(1981,1990) & safe_get(dt, 'v0206') %in% c(1,2) & setor == 'R',                                    0,
-    ano %between% c(1981,1990) & safe_get(dt, 'v0206') == 4         & setor == 'U',                                    0.5,
-    ano %between% c(1981,1990) & safe_get(dt, 'v0206') %in% c(4,5) & setor == 'R',                                    0.5,
-    ano %between% c(1981,1990),                                                                                    1,
-    ano %between% c(1992,2015) & (is.na(safe_get(dt, 'v0212')) | safe_get(dt, 'v0212') == 9),                              NA_real_,
-    ano %between% c(1992,2015) & safe_get(dt, 'v0212') == 2         & safe_get(dt, 'v0211') == 1 & setor == 'U',           0,
-    ano %between% c(1992,2015) & safe_get(dt, 'v0212') %in% c(2,4) & safe_get(dt, 'v0211') == 1 & setor == 'R',           0,
-    ano %between% c(1992,2015) & safe_get(dt, 'v0212') == 2         & safe_get(dt, 'v0211') == 3 & setor == 'U',           0.5,
-    ano %between% c(1992,2015) & safe_get(dt, 'v0212') %in% c(2,4) & safe_get(dt, 'v0211') == 3 & setor == 'R',           0.5,
-    ano %between% c(1992,2015),                                                                                    1
-  )]
-  
-  dt[, B2 := fcase(
-    ano %between% c(1981,1990) &
-      (is.na(safe_get(dt, 'v0207')) | safe_get(dt, 'v0207') == 9) &
-      (is.na(safe_get(dt, 'v0208')) | safe_get(dt, 'v0208') == 9),                       NA_real_,
-    ano %between% c(1981,1990) & safe_get(dt, 'v0207') == 0 & setor == 'U',          0,
-    ano %between% c(1981,1990) & safe_get(dt, 'v0207') %in% c(0,2) & setor == 'R',   0,
-    ano %between% c(1981,1990),                                                  1,
-    ano %between% c(1992,2015) &
-      (is.na(safe_get(dt, 'v0215')) | safe_get(dt, 'v0215') == 9) &
-      (is.na(safe_get(dt, 'v0216')) | safe_get(dt, 'v0216') == 9) &
-      (is.na(safe_get(dt, 'v0217')) | safe_get(dt, 'v0217') == 9),                       NA_real_,
-    ano %between% c(1992,2015) & safe_get(dt, 'v0215') == 1 &
-      safe_get(dt, 'v0216') == 2 & safe_get(dt, 'v0217') == 1 & setor == 'U',            0,
-    ano %between% c(1992,2015) & safe_get(dt, 'v0215') == 1 &
-      safe_get(dt, 'v0216') == 2 & safe_get(dt, 'v0217') %in% c(1,2,3) & setor == 'R',   0,
-    ano %between% c(1992,2015),                                                  1
-  )]
-  
-  dt[, `:=` (
-    B3 = fcase(
-      is.na(luz) | luz == 9, NA_real_,
-      luz == 1,              0,
-      default = 1
-    ),
-    B4 = fcase(
-      is.na(lixo) | lixo == 9,                       NA_real_,
-      ano %between% c(1981,1990) & lixo == 0,         0,
-      ano %between% c(1992,2015) & lixo %in% c(1,2), 0,
-      default = 1
-    )
-  )]
-  
-  # GRUPO V - PADRAO DE VIDA ----
-  dt[, renda := fcase(
-    ano %between% c(1981,1984) & (is.na(renda_raw) | renda_raw == 9999999      | renda_raw < 0), NA_real_,
-    ano %between% c(1985,1990) & (is.na(renda_raw) | renda_raw == 999999999    | renda_raw < 0), NA_real_,
-    ano %between% c(1992,2015) & (is.na(renda_raw) | renda_raw == 999999999999 | renda_raw < 0), NA_real_,
-    default = as.double(renda_raw)
-  )]
-  
-  dt[, rpc := round(renda / pessoas_fam, 2)]
-  
-  dt[, V1 := fcase(
-    is.na(rpc) | pessoas_fam <= 0, NA_real_,
-    rpc < 0.5 * valor,             1,
-    rpc < valor,                   0.5,
-    rpc >= valor,                  0
-  )]
-  
-  dt[, `:=` (
-    v2a = fcase(
-      is.na(fogao) | fogao == 9,                       NA_real_,
-      ano %between% c(1981,1990) & fogao == 2,         0,
-      ano %between% c(1992,2015) & fogao %in% c(1,2),  0,
-      default = 1
-    ),
-    v2b = fcase(
-      is.na(geladeira) | geladeira == 9,                   NA_real_,
-      ano %between% c(1981,1990) & geladeira == 1,         0,
-      ano %between% c(1992,2015) & geladeira %in% c(2,4),  0,
-      default = 1
-    ),
-    v2c = fcase(
-      ano <= 1990,                                          NA_real_,
-      is.na(safe_get(dt, 'v0230')) | safe_get(dt, 'v0230') == 9,   NA_real_,
-      safe_get(dt, 'v0230') == 2,                              0,
-      default = 1
-    )
-  )]
-  
-  dt[, V2 := fcase(
-    ano %between% c(1981,1990) & is.na(v2a) & is.na(v2b),              NA_real_,
-    ano %between% c(1981,1990) & v2a == 0 & v2b == 0,                  0,
-    ano %between% c(1981,1990),                                        1,
-    ano %between% c(1992,2015) & is.na(v2a) & is.na(v2b) & is.na(v2c), NA_real_,
-    ano %between% c(1992,2015) & v2a == 0 & v2b == 0 & v2c == 0,       0,
-    ano %between% c(1992,2015),                                        1
-  )]
-  
-  # GRUPO E - EDUCACIONAL ----
-  dt[, E1 := fcase(
-    !idade %between% c(6,17),                         0,
-    ano %between% c(1981,1990) & freq %in% c(0,99),   1,
-    ano %between% c(1981,1990) & freq %in% 1:15,      0,
-    ano %between% c(1981,1990),                       NA_real_,
-    ano %between% c(1992,2015) & freq == 4,           1,
-    ano %between% c(1992,2015) & freq == 2,           0,
-    ano %between% c(1992,2015),                       NA_real_
-  )]
-  
-  dt[, E2 := fcase(
-    !idade %between% c(6,17),                                              0,
-    ano %between% c(1981,1990) & (anos %in% c(12,13) | is.na(anos)),       1,
-    ano %between% c(1981,1990) & anos %in% c(10,11),                       0,
-    ano %between% c(1981,1990) & ((idade - 5) - (anos - 1)) <= 1,          0,
-    ano %between% c(1981,1990) & ((idade - 5) - (anos - 1)) >  1,          1,
-    ano %between% c(1981,1990),                                            NA_real_,
-    ano %between% c(1992,2015) & anos == 17,                               1,
-    ano %between% c(1992,2015) & ((idade - 5) - (anos - 1)) <= 1,          0,
-    ano %between% c(1992,2015) & ((idade - 5) - (anos - 1)) >  1,          1,
-    ano %between% c(1992,2015),                                            NA_real_
-  )]
-  
-  dt[, `:=` (
-    E3a = fifelse(idade %between% c(18,59) & !is.na(anos) & anos < 9, 1, 0),
-    E3b = fifelse(idade >= 60              & !is.na(anos) & anos < 5, 1, 0)
-  )]
-  
-  dt[, E3 := fcase(
-    E3a == 1L | E3b == 1L, 1,
-    E3a == 0L & E3b == 0L, 0
-  )]
-  
-  # GRUPO P - PROTECAO SOCIAL ----
-  dt[, P1 := fcase(
-    !idade %between% c(15,65),                                                             0,
-    ano %between% c(1981,1990) & (ocup == 9 | is.na(ocup)),                                NA_real_,
-    ano %between% c(1981,1990) & ocup %in% c(1,2) & remun %in% c(1,7),                    0,
-    ano %between% c(1981,1990) & ocup %in% c(1,2) & remun %in% c(2,3,4,5,6,8),            0.5,
-    ano %between% c(1981,1990) & ocup %in% c(1,2) & remun == 0,                           1,
-    ano %between% c(1981,1990) & ocup %in% c(3,4,5,6,7),                                  1,
-    ano %between% c(1981,1990),                                                           1,
-    ano %between% c(1992,2015) & is.na(ocup) & is.na(ativo) & (remun == 14 | is.na(remun)), NA_real_,
-    ano %between% c(1992,2015) & ativo == 1 & ocup == 1 & remun %in% c(1,2,3,6,10),       0,
-    ano %between% c(1992,2015) & ativo == 1 & ocup == 1 & remun %in% c(4,5,7,8,9,11,12),  0.5,
-    ano %between% c(1992,2015) & (ativo == 2 | ocup == 2 | remun == 13),                  1,
-    ano %between% c(1992,2015),                                                           1
-  )]
-  
-  dt[, P2 := fcase(
-    idade < 16,                                                       0,
-    ano %between% c(1981,1990) & (inss == 1 | apos == 1 | pens == 2), 0,
-    ano %between% c(1981,1990),                                       1,
-    ano %between% c(1992,2015) & (inss == 1 | apos == 2 | pens == 1), 0,
-    ano %between% c(1992,2015),                                       1
-  )]
-  
-  dt[, escol := anos - 1]
-  
-  ## SELECT FINAL =================================================================
-  dt[, .(ano, uf, setor, area, domicilioid, psu, strata, peso, pessoas_dom, pessoas_fam,
-         arranjo_familiar, agregados, cond_familia,
-         sexo, raca, idade, escol, rpc,
-         D1, D2, D3, B1, B2, B3, B4, V1, V2, E1, E2, E3, P1, P2)]
+  interna <- x('agua_interna')
+  if (ano <= 2015) {
+    return(fcase(
+      interna == 1 & (is.na(x('agua')) | x('agua') == 9), NA_real_,
+      interna == 1 & urbano,  as.double(x('agua') != 2),
+      interna == 1 & !urbano, as.double(!x('agua') %in% c(2, 4)),
+      interna == 3 & urbano,  1,
+      # Quem não tem canalização não responde a origem (v0212): vale a rede ou o poço
+      interna == 3 & !urbano, as.double(!(x('agua_rede') %in% 1 | x('agua_poco') %in% 2))
+    ))
+  }
+  adequada <- fifelse(urbano, x('agua') == 1 & interna == 1, x('agua') %in% 1:4 & interna %in% 1:2)
+  fifelse(is.na(x('agua')) | is.na(interna), NA_real_, as.double(!adequada))
+}
+
+# B2 - SANEAMENTO. Privado sem banheiro, com banheiro compartilhado ou com esgoto fora da
+# rede e de fossa séptica
+.saneamento <- function(x, ano, urbano, k) {
+  if (ano <= 1990) {
+    return(.alguma(.privado(x('esgoto'), c(4, 6, 8)), .privado(x('uso_banheiro'), c(3, 5))))
+  }
+  if (ano <= 2015) {
+    return(fcase(
+      x('banheiro') == 3,     1,
+      x('uso_banheiro') == 4, 1,
+      x('banheiro') == 1,     .privado(x('esgoto'), 4:7)
+    ))
+  }
+  fcase(
+    x('banheiros') == 0, 1,
+    x('banheiros') > 0,  fifelse(urbano, .privado(x('esgoto'), k$esgoto_urbano),
+                                         .privado(x('esgoto'), k$esgoto_rural))
+  )
+}
+
+# V2 - BENS DURÁVEIS. Privado sem geladeira nem máquina de lavar. Até 1990, a pesquisa
+# só pergunta da geladeira
+.bens <- function(x, ano, k) {
+  sem_geladeira <- .privado(x('geladeira'), k$sem_geladeira)
+  if (ano <= 1990) return(sem_geladeira)
+  sem_maquina <- .privado(x('maquina'), k$sem_maquina)
+  fcase(sem_geladeira == 0 | sem_maquina == 0, 0,
+        sem_geladeira == 1 & sem_maquina == 1, 1)
+}
+
+# P1 - EMPREGO. De 15 a 65 anos: inativo, desocupado ou ocupado sem remuneração (inclui
+# a produção e a construção para o próprio consumo)
+.emprego <- function(x, ano, idade) {
+  posicao <- x('posicao')
+  privado <- if (ano <= 1990) {
+    fcase(x('atividade') %in% 3:7,                       1,
+          x('atividade') %in% 1:2 & posicao == 0,        1,
+          x('atividade') %in% 1:2 & posicao %in% 1:8,    0)
+  } else {
+    sem_renda <- if (ano <= 2015) 11:13 else 7
+    com_renda <- if (ano <= 2015) 1:10  else 1:6
+    fcase(x('atividade') == 2,      1,
+          x('ocupacao')  == 2,      1,
+          posicao %in% sem_renda,   1,
+          posicao %in% com_renda,   0)
+  }
+  fifelse(idade %in% 15:65, privado, 0)
+}
+
+# P2 - PROTEÇÃO SOCIAL. De 16 anos ou mais: não contribui nem recebe aposentadoria ou
+# pensão. Menores ficam de fora (NA): criança não deve trabalhar nem 'protege' o domicílio
+.protecao <- function(x, idade, k, tem_pensao) {
+  coberto <- x('contribui') %in% k$contribui | x('aposentado') %in% k$aposentado
+  if (tem_pensao) coberto <- coberto | x('pensionista') %in% k$pensionista
+  fifelse(!is.na(idade) & idade >= 16, as.double(!coberto), NA_real_)
+}
+
+# PSU e estrato. Até 1990, vêm do número de controle: UF (2 dígitos) + setor (4)
+.desenho_amostral <- function(dt, ano) {
+  if (ano <= 1990) {
+    controle <- if (ano %in% c(1983, 1990)) .coluna(dt, 'v0102') else .coluna(dt, 'v0101') %/% 1000
+    controle <- sprintf('%06.0f', controle)
+    return(list(psu = substr(controle, 3, 6), strata = substr(controle, 1, 2)))
+  }
+  nomes <- if (ano == 2001) c('psu', 'strat') else if (ano <= 2015) c('v4618', 'v4617') else c('upa', 'estrato')
+  faltam <- setdiff(nomes, names(dt))
+  if (length(faltam) > 0) stop('Colunas da amostra ausentes em ', ano, ': ', paste(faltam, collapse = ', '))
+  list(psu = as.character(dt[[nomes[1]]]), strata = as.character(dt[[nomes[2]]]))
 }
 
 
-# ── Implementação interna — PNAD Contínua ─────────────────────────────────────
+# ── Implementação interna: um ano por vez ─────────────────────────────────────
 
-.rowcalc_impl_C <- function(dt) {
-  
-  .cols_existentes <- names(dt)
-  
-  safe_get <- function(dt, nm) {
-    if (nm %in% .cols_existentes) {
-      v <- dt[[nm]]
-      if (is.numeric(v)) as.double(v) else v
-    } else NA_real_
-  }
-  
-  chr_cols <- names(dt)[sapply(dt, is.character)]
-  dt[, (chr_cols) := lapply(.SD, \(x) {
-    y <- suppressWarnings(as.double(x))
-    if (sum(is.na(y)) == sum(is.na(x))) y else x
-  }), .SDcols = chr_cols]
-  
-  ## TRATAMENTOS INICIAIS =========================================================
-  
-  data.table::setnames(dt, 'uf', 'uf_ref')
-  
-  dt[, uf := fcase(
-    uf_ref == 11, 'RO', uf_ref == 12, 'AC', uf_ref == 13, 'AM', uf_ref == 14, 'RR',
-    uf_ref == 15, 'PA', uf_ref == 16, 'AP', uf_ref == 17, 'TO', uf_ref == 21, 'MA',
-    uf_ref == 22, 'PI', uf_ref == 23, 'CE', uf_ref == 24, 'RN', uf_ref == 25, 'PB',
-    uf_ref == 26, 'PE', uf_ref == 27, 'AL', uf_ref == 28, 'SE', uf_ref == 29, 'BA',
-    uf_ref == 31, 'MG', uf_ref == 32, 'ES', uf_ref == 33, 'RJ', uf_ref == 35, 'SP',
-    uf_ref == 41, 'PR', uf_ref == 42, 'SC', uf_ref == 43, 'RS', uf_ref == 50, 'MS',
-    uf_ref == 51, 'MT', uf_ref == 52, 'GO', uf_ref == 53, 'DF'
-  )]
-  
-  dt[, `:=` (
-    setor  = fcase(v1022 == 1, 'U', default = 'R'),
-    area   = fcase(v1023 %in% c(1,2), 'RM', default = 'UF')
-  )]
-  
-  # PSU e STRATA ----
-  dt[, `:=` (
-    psu    = paste0(ano, '_', uf_ref, '_', as.character(upa)),
-    strata = paste0(ano, '_', uf_ref, '_', as.character(estrato))
-  )]
-  
-  dt[, `:=` (
-    domicilioid = paste0(upa, v1008, v1014),
-    pessoas_dom = as.double(v2001),
-    sexo        = fcase(v2007 == 1, 'H', v2007 == 2, 'M'),
-    raca        = fcase(
-      v2010 == 1, 'Br', v2010 == 2, 'Pr', v2010 == 3, 'Pd',
-      v2010 == 4, 'Am', v2010 == 5, 'In', default = 'Nd'
-    ),
-    idade       = as.double(v2009),
-    num_familia = NA_real_,
-    familiaid   = NA_character_
-  )]
-  
-  data.table::setnames(dt, 'v1032', 'peso')
-  
-  dt[, pessoas_fam := sum(!v2005 %in% c(16,17,18,19), na.rm = TRUE), by = domicilioid]
-  
-  dt[, cond_familia := fcase(
-    v2005 == 1,              1,
-    v2005 %in% c(2,3),       2,
-    v2005 %in% c(4,5),       3,
-    v2005 %between% c(6,19), 4
-  )]
-  
-  dt[, rpc := round(vd5007 / pessoas_fam, 2)]
+.rowcalc_ano <- function(dt) {
 
-  dt[, `:=` (
-    sexo_chefe  = sexo[cond_familia == 1][1],
-    tem_conjuge = fifelse(any(cond_familia == 2, na.rm = TRUE), 'S', 'N'),
-    tem_filhos  = fifelse(any(cond_familia == 3, na.rm = TRUE), 'S', 'N'),
-    agregados   = fifelse(any(cond_familia == 4, na.rm = TRUE), 'S', 'N')
-  ), by = domicilioid]
-  
-  dt[, `:=` (
-    arranjo_familiar = paste0(sexo_chefe, tem_conjuge, tem_filhos),
-    convivencia      = 'U'
+  a   <- dt[['ano']][1]  # o ano deste bloco
+  dic <- .dicionario(a)
+  k   <- dic$k
+
+  # Só entrevistas realizadas
+  if (a <= 1990)      dt <- dt[!is.na(v0107)]
+  else if (a <= 2015) dt <- dt[v0104 == 1]
+
+  x <- function(nome) .coluna(dt, dic$v[[nome]])
+
+  # IDENTIFICAÇÃO E PERFIL ----
+  id <- if (a <= 2015) as.character(dt$domicilioid) else paste0(dt$upa, dt$v1008, dt$v1014)
+  am <- .desenho_amostral(dt, a)
+
+  uf     <- .traduzir(x('uf'), k$uf)
+  urbano <- x('situacao') %in% k$urbano
+  idade  <- .idade(x('idade'), a)
+  estudo <- .traduzir(x('estudo'), k$estudo)
+  cond   <- x('cond_dom')
+  sexo   <- .traduzir(x('sexo'), k$sexo)
+
+  res <- data.table(
+    ano         = a,
+    uf          = uf,
+    setor       = fifelse(urbano, 'U', 'R'),
+    area        = fifelse(x('tipo_area') %in% k$metropole, 'RM', 'UF'),
+    domicilioid = id,
+    psu         = paste(a, uf, am$psu,    sep = '_'),
+    strata      = paste(a, uf, am$strata, sep = '_'),
+    peso        = x('peso'),
+    pessoas_dom = x('pessoas'),
+    cond_dom    = cond,
+    sexo        = sexo,
+    raca        = if (is.na(dic$v[['cor']])) 'Nd' else .traduzir(x('cor'), k$cor, padrao = 'Nd'),
+    idade       = idade,
+    # Em todos os anos, no padrão de 8 anos do ensino fundamental
+    escol       = pmax(estudo - (7 - k$entrada), 0)
+  )
+
+  # ARRANJO E COMPOSIÇÃO DO DOMICÍLIO ----
+  comp <- data.table(
+    domicilioid = id,
+    na_renda    = !cond %in% k$fora_da_renda,  # moradores cuja renda entra no total
+    conjuge     = cond %in% k$conjuge,
+    filho       = cond %in% k$filho,
+    outros      = cond %in% k$nao_parente
+  )[, lapply(.SD, sum), by = domicilioid]
+  comp[, sexo_resp := res[cond_dom == 1][comp, on = 'domicilioid', mult = 'first']$sexo]
+  comp <- comp[match(id, domicilioid)]
+
+  res[, `:=`(
+    pessoas_fam      = comp$na_renda,
+    arranjo_familiar = paste0(comp$sexo_resp, fifelse(comp$conjuge > 0, 'S', 'N'), fifelse(comp$filho > 0, 'S', 'N')),
+    agregados        = fifelse(comp$outros > 0, 'S', 'N')
   )]
-  
-  dt[, domicilioid := as.character(domicilioid)]
-  
-  ## ATRIBUTOS DO MPI-LA ==========================================================
-  
-  # GRUPO D - MORADIA ----
-  dt[, `:=` (
-    d1a = fcase(
-      is.na(s01002),            NA_real_,
-      s01002 %in% c(1,4),       0,
-      s01002 == 2,              0.5,
-      s01002 %in% c(3,5,6),     1
-    ),
-    d1b = fcase(
-      is.na(s01004),            NA_real_,
-      s01004 %in% c(1,2,3),     0,
-      s01004 %in% c(4,5),       1
-    ),
-    d1c = fcase(
-      is.na(s01003),            NA_real_,
-      s01003 %in% c(1,2,3,4,5), 0,
-      s01003 == 6,              1
-    )
+
+  # MORADIA ----
+  comodos <- x('comodos')
+  comodos[!comodos %between% c(1, 30)] <- NA
+
+  res[, `:=`(
+    D1 = .alguma(.privado(x('parede'), k$parede), .privado(x('telhado'), k$telhado)),
+    D2 = as.double(fifelse(pessoas_dom > 0, pessoas_dom, NA_real_) / comodos >= 3),
+    D3 = .privado(x('posse'), k$posse)
   )]
-  
-  dt[, D1 := {
-    vals <- cbind(d1a, d1b, d1c)
-    res  <- rowMeans(vals, na.rm = TRUE)
-    res[is.nan(res)] <- NA_real_
-    res
-  }]
-  
-  dt[, D2 := {
-    comodos <- as.integer(s01005)
-    razao   <- pessoas_dom / comodos
-    fcase(
-      is.na(comodos) | comodos > 30 | comodos <= 0 | is.na(pessoas_dom) | pessoas_dom <= 0, NA_real_,
-      razao >= 3, 1,
-      razao >= 2, 0.5,
-      default = 0
-    )
-  }]
-  
-  dt[, D3 := fcase(
-    is.na(s01017),          NA_real_,
-    s01017 %in% c(1,2,3),   0,
-    s01017 %in% c(4,5,6,7), 1
+
+  # SERVIÇOS BÁSICOS ----
+  res[, `:=`(
+    B1 = .agua(x, a, urbano),
+    B2 = .saneamento(x, a, urbano, k),
+    B3 = .privado(x('luz'), k$luz),
+    B4 = .privado(x('lixo'), k$lixo)
   )]
-  
-  # GRUPO B - SERVICOS BASICOS ----
-  dt[, B1 := fcase(
-    is.na(s01007) | is.na(s01010),                              NA_real_,
-    setor == 'U' & s01007 == 1 & s01010 == 1,                   0,
-    setor == 'U' & s01007 == 1 & s01010 %in% c(2,3),            0.5,
-    setor == 'U' & s01007 >= 2,                                 1,
-    setor == 'R' & s01007 %in% c(1,2,3,4) & s01010 == 1,        0,
-    setor == 'R' & s01007 %in% c(1,2,3,4) & s01010 %in% c(2,3), 0.5,
-    setor == 'R' & s01007 >= 5,                                 1,
-    default = 1
+
+  # PADRÃO DE VIDA ----
+  renda <- x('renda')
+  renda[renda %in% k$renda_ignorada | renda < 0] <- NA
+
+  res[, rpc := round(renda / fifelse(pessoas_fam > 0, as.double(pessoas_fam), NA_real_), 2)]
+  res[, `:=`(
+    V1 = as.double(rpc < .linha_renda(a)),
+    V2 = .bens(x, a, k)
   )]
-  
-  dt[, `:=` (
-    ban_ref = as.double(if ('s01011a' %in% names(dt)) dt[['s01011a']] else dt[['s01011']]),
-    esgoto_ref = as.double(if ('s01012a' %in% names(dt)) dt[['s01012a']] else dt[['s01012']])
+
+  # EDUCAÇÃO, EMPREGO E PROTEÇÃO SOCIAL ----
+  res[, c('E1', 'E2', 'E3') := .educacao(idade, x('frequenta'), estudo, k)]
+  res[, `:=`(
+    P1 = .emprego(x, a, idade),
+    P2 = .protecao(x, idade, k, tem_pensao = 'pensionista' %in% names(dic$v))
   )]
-  
-  dt[, `:=` (
-    B2 = fcase(
-      setor == 'U' & ban_ref > 0 & esgoto_ref == 1,                         0,
-      setor == 'U' & (ban_ref == 0 | (esgoto_ref > 1 | is.na(esgoto_ref))), 1,
-      setor == 'R' & ban_ref > 0 & esgoto_ref %in% c(1,2,3),                0,
-      setor == 'R' & (ban_ref == 0 | (esgoto_ref > 3 | is.na(esgoto_ref))), 1,
-      default = 1
-    ),
-    B3 = fcase(
-      is.na(s01014), NA_real_,
-      s01014 == 1,   0,
-      s01014 == 2,   1
-    ),
-    B4 = fcase(
-      is.na(s01013),       NA_real_,
-      s01013 %in% c(1,2),  0,
-      default = 1
-    )
-  )]
-  
-  # GRUPO V - PADRAO DE VIDA ----
-  dt[, V1 := fcase(
-    is.na(rpc) | pessoas_fam <= 0, NA_real_,
-    rpc < 0.5 * valor,             1,
-    rpc < valor,                   0.5,
-    rpc >= valor,                  0
-  )]
-  
-  dt[, `:=` (
-    v2a = fcase(
-      is.na(s010311) & is.na(s010312), NA_real_,
-      s010311 == 1 | s010312 == 1,     0,
-      default = 1
-    ),
-    v2b = fcase(
-      is.na(s01023),       NA_real_,
-      s01023 %in% c(1,2),  0,
-      default = 1
-    ),
-    v2c = fcase(
-      is.na(s01024), NA_real_,
-      s01024 == 1,   0,
-      default = 1
-    )
-  )]
-  
-  dt[, V2 := fcase(
-    is.na(v2a) & is.na(v2b) & is.na(v2c), NA_real_,
-    v2a == 0  & v2b == 0  & v2c == 0,     0,
-    default = 1
-  )]
-  
-  # GRUPO E - EDUCACIONAL ----
-  dt[, E1 := fcase(
-    !idade %between% c(6,17), 0,
-    is.na(v3002),             1,
-    v3002 == 2,               1,
-    v3002 == 1,               0,
-    default = NA_real_
-  )]
-  
-  dt[, E2 := fcase(
-    !idade %between% c(6,17),                               0,
-    is.na(as.double(vd3005)),                               1,
-    as.double(vd3005) == 16,                                0,
-    ((idade - 5) - (as.double(vd3005) - 1)) <= 1,           0,
-    ((idade - 5) - (as.double(vd3005) - 1)) >  1,           1,
-    default = NA_real_
-  )]
-  
-  dt[, `:=` (
-    E3a = fcase(
-      idade %between% c(18,59) & (is.na(vd3005) | as.integer(vd3005) < 9), 1,
-      idade %between% c(18,59) & as.integer(vd3005) >= 9,                  0,
-      default = NA_real_
-    ),
-    E3b = fcase(
-      idade >= 60 & (is.na(vd3005) | as.integer(vd3005) < 5), 1,
-      idade >= 60 & as.integer(vd3005) >= 5,                  0,
-      default = NA_real_
-    )
-  )]
-  
-  dt[, E3 := fcase(
-    E3a == 1 | E3b == 1, 1,
-    E3a == 0 | E3b == 0, 0
-  )]
-  
-  # GRUPO P - PROTECAO SOCIAL ----
-  dt[, P1 := fcase(
-    !idade %between% c(15,65),                                                      0,
-    is.na(vd4001) & is.na(vd4002) & is.na(v4029) & is.na(v4012),                    NA_real_,
-    vd4001 == 1 & vd4002 == 1 & v4029 == 1,                                         0,
-    vd4001 == 1 & vd4002 == 1 & (v4029 == 2 | v4012 %in% c(6,7) | !is.na(v40121)), 0.5,
-    vd4001 != 1 | vd4002 != 1,                                                      1,
-    default = 1
-  )]
-  
-  dt[, P2 := fcase(
-    idade < 16,                              0,
-    vd4012 == 1 | safe_get(dt, 'v5004a') == 1,   0,
-    default = 1
-  )]
-  
-  dt[, escol := fcase(
-    idade %between% c(6,17), as.integer(vd3005 - 1),
-    default                = as.integer(vd3005)
-  )]
-  
-  ## SELECT FINAL =================================================================
-  dt[, .(ano, uf, setor, area, domicilioid, psu, strata, peso, pessoas_dom, pessoas_fam,
-         arranjo_familiar, agregados, cond_familia,
-         sexo, raca, idade, escol, rpc,
-         D1, D2, D3, B1, B2, B3, B4, V1, V2, E1, E2, E3, P1, P2)]
+
+  # SELECT FINAL ----
+  res[, .(ano, uf, setor, area, domicilioid, psu, strata, peso, pessoas_dom, pessoas_fam,
+          arranjo_familiar, agregados, cond_dom,
+          sexo, raca, idade, escol, rpc,
+          D1, D2, D3, B1, B2, B3, B4, V1, V2, E1, E2, E3, P1, P2)]
 }
 
 
@@ -758,17 +221,14 @@
 #' @export
 
 rowcalc_pnad <- function(df, type = NULL) {
-  
-  dt <- data.table::as.data.table(df)
-  
-  if (is.null(type)) {
-    ano_max <- max(dt[['ano']], na.rm = TRUE)
-    type    <- if (ano_max >= 2016) 'continua' else 'anual'
-  } else {
-    type <- match.arg(type, c('anual', 'continua'))
+
+  dt   <- data.table::as.data.table(df)
+  anos <- sort(unique(dt[['ano']]))
+  tipo <- .tipo_pesquisa(anos, type)
+
+  if (any((anos >= 2016) != (tipo == 'continua'))) {
+    stop('Anos incompatíveis com type = "', tipo, '": ', paste(anos, collapse = ', '))
   }
-  
-  dt <- merge(dt, .sm_pnad, by = 'ano', all.x = TRUE)
-  
-  if (type == 'continua') .rowcalc_impl_C(dt) else .rowcalc_impl_A(dt)
+
+  data.table::rbindlist(lapply(anos, \(a) .rowcalc_ano(dt[ano == a])))
 }

@@ -1,18 +1,9 @@
-# ── Pesos unificados ──────────────────────────────────────────────────────────
-
-.w_pnad <- c(
-  D1 = 2/27, D2 = 2/27, D3 = 2/27,
-  B1 = 1/18, B2 = 1/18, B3 = 1/18, B4 = 1/18,
-  V1 = 4/27, V2 = 2/27,
-  E1 = 2/27, E2 = 2/27, E3 = 2/27,
-  P1 = 2/27, P2 = 1/27
-)
-
-
 # ── Função pública ────────────────────────────────────────────────────────────
 
 #' Calcula os indicadores do MPI-LA e o score de privação a nível domiciliar
 #'
+#' A unidade é o domicílio: cada um aparece uma única vez, representado pelo seu
+#' responsável, mesmo quando abriga mais de uma família.
 #' Detecta automaticamente o tipo de pesquisa a partir do ano presente nos dados.
 #' @param df data.frame ou data.table, criado por `rowcalc_pnad`, com atributos intermediários
 #' @param type Tipo de pesquisa: `'anual'` ou `'continua'`. Se `NULL` (padrão),
@@ -21,42 +12,51 @@
 #' @export
 
 aggcalc_pnad <- function(df, type = NULL) {
-  
+
   dt <- data.table::as.data.table(df)
-  
-  if (is.null(type)) {
-    ano_max <- max(dt[['ano']], na.rm = TRUE)
-    type    <- if (ano_max >= 2016) 'continua' else 'anual'
-  } else {
-    type <- match.arg(type, c('anual', 'continua'))
-  }
-  
+  .tipo_pesquisa(dt[['ano']], type)  # valida o argumento
+
   w    <- .w_pnad
   inds <- names(w)
-  
-  # REFERENCIA DO DOMICILIO (pessoa de referência) ----
+
+  # DOMICÍLIO (linha do responsável) ----
   cols_ref <- c(
     'domicilioid', 'ano', 'uf', 'setor', 'area', 'psu', 'strata', 'peso',
     'pessoas_dom', 'pessoas_fam', 'arranjo_familiar', 'agregados',
     'sexo', 'raca', 'idade', 'escol', 'rpc',
     'D1', 'D2', 'D3', 'B1', 'B2', 'B3', 'B4', 'V1', 'V2'
   )
-  ref <- dt[cond_familia == 1, .SD, .SDcols = cols_ref]
-  
-  # INDICADORES INDIVIDUAIS (valor máximo por domicílio) ----
-  fam <- dt[, lapply(.SD, \(x) {
-    v <- max(x, na.rm = TRUE)
-    if (is.infinite(v)) NA_real_ else v
-  }), .SDcols = c('E1','E2','E3','P1','P2'), by = domicilioid]
-  
+  ref <- dt[cond_dom == 1, .SD, .SDcols = cols_ref]
+
+  if (anyDuplicated(ref, by = c('ano', 'domicilioid')) > 0) {
+    stop('Domicílio com mais de um responsável em ', paste(unique(ref$ano), collapse = ', '))
+  }
+
+  # INDICADORES INDIVIDUAIS (todos os moradores) ----
+  # Alguém privado: E1, E2 e P1. Ninguém atende: E3 (20+ anos) e P2 (16+ anos)
+  mor <- dt[, .(
+    e1 = sum(E1 == 1, na.rm = TRUE), n_e1 = sum(!is.na(E1)),
+    e2 = sum(E2 == 1, na.rm = TRUE), n_e2 = sum(!is.na(E2)),
+    e3 = sum(E3 == 1, na.rm = TRUE), n_e3 = sum(!is.na(E3)),
+    p1 = sum(P1 == 1, na.rm = TRUE), n_p1 = sum(!is.na(P1)),
+    p2 = sum(P2 == 1, na.rm = TRUE), n_p2 = sum(!is.na(P2))
+  ), by = .(ano, domicilioid)]
+
+  mor <- mor[, .(
+    ano, domicilioid,
+    E1 = .alguem(e1, n_e1),
+    E2 = .alguem(e2, n_e2),
+    E3 = .ninguem(e3, n_e3, vazio = 0),
+    P1 = .alguem(p1, n_p1),
+    P2 = .ninguem(p2, n_p2, vazio = 1)
+  )]
+
   # JOIN E CÁLCULO DO SCORE ----
-  setkey(ref, domicilioid)
-  setkey(fam, domicilioid)
-  result <- fam[ref]  # data.table style, mais rápido
-  
+  result <- mor[ref, on = c('ano', 'domicilioid')]
+
   mat <- as.matrix(result[, .SD, .SDcols = inds])
   result[, score := as.numeric(mat %*% w)]
-  
+
   # SELECT FINAL ----
   result[, .SD, .SDcols = c(
     'ano', 'uf', 'setor', 'area', 'domicilioid', 'psu', 'strata', 'peso',

@@ -22,7 +22,8 @@
     'v0216','v0218','v0219','v0205','v0206','v0207','v0224','v0221','v0204','v4722','v0222',
     'v0228','v0226','v0227','v0302','v0401','v0402','v8005','v0404','v0601','v0602','v0606',
     'v0605','v0603','v0208','v0610','v0607','v4703','v4803','v4704','v4705','v4805','v4706',
-    'v4754','v4755','v4756','v4711','v4761','v9122','v9123','v0105','v0230'
+    'v4754','v4755','v4756','v4711','v4761','v9122','v9123','v0105','v0230',
+    'psu','strat'  # em 2001, no lugar de v4618 e v4617
   )
 )
 
@@ -150,8 +151,10 @@ process_pnad <- function(
     
     dom <- data.table::as.data.table(data.table::fread(dom_file))
     pes <- data.table::as.data.table(data.table::fread(pes_file))
+    data.table::setnames(dom, tolower(names(dom)))
+    data.table::setnames(pes, tolower(names(pes)))
+    pes <- .religar_domicilios(pes, dom)
     dt_full <- pes[dom, on = 'domicilioid']
-    data.table::setnames(dt_full, tolower(names(dt_full)))
     
   }
   
