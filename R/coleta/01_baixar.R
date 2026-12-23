@@ -1,3 +1,41 @@
+# Arquivos de 1981 a 1999 na página do CEM/USP: número do arquivo e código de acesso.
+# O CEM troca os códigos de tempos em tempos. links_cem() lê os atuais na página; os daqui,
+# de 23/12/2026, são só a reserva, para quando a página não responde
+URL_CEM <- 'https://centrodametropole.fflch.usp.br'
+.ARQUIVOS_CEM <- c(
+  '1981' = '16141/download?token=7k20blhL',
+  '1982' = '16142/download?token=vXJqd1MF',
+  '1983' = '16143/download?token=cFSLmkdh',
+  '1984' = '16144/download?token=VlWR_sps',
+  '1985' = '16145/download?token=pnFhNv_3',
+  '1987' = '16148/download?token=ifRaWn0e',
+  '1988' = '16149/download?token=Xlk11Gw4',
+  '1989' = '16150/download?token=DmImNamy',
+  '1990' = '16151/download?token=DS8TNtJU',
+  '1992' = '16152/download?token=Vk08XCWN',
+  '1993' = '16153/download?token=B1ZRMGP4',
+  '1995' = '16154/download?token=sZW2-tfp',
+  '1996' = '16156/download?token=F-ynKCyt',
+  '1997' = '16157/download?token=NchBZvXg',
+  '1998' = '16158/download?token=fSYQ6Pl4',
+  '1999' = '16159/download?token=tKJmqqhS'
+)
+
+# Links atuais, por ano. 'html' permite testar sem internet
+links_cem <- function(html = NULL) {
+  if (is.null(html)) {
+    pagina <- tempfile()
+    on.exit(unlink(pagina), add = TRUE)
+    ok <- tryCatch(download.file(paste0(URL_CEM, '/pt-br/download-de-dados?items_per_page=40&f%5B0%5D=facets_temas%3Apnad'),
+                                 pagina, quiet = TRUE) == 0, error = function(e) FALSE, warning = function(w) FALSE)
+    html <- if (ok) paste(readLines(pagina, warn = FALSE, encoding = 'UTF-8'), collapse = ' ') else ''
+  }
+  achados <- unique(regmatches(html, gregexpr('[0-9]+/download\\?token=[A-Za-z0-9_-]+', html))[[1]])
+  novos   <- achados[match(sub('/.*', '', .ARQUIVOS_CEM), sub('/.*', '', achados))]
+  if (anyNA(novos)) message('Página do CEM sem o link de ', paste(names(.ARQUIVOS_CEM)[is.na(novos)], collapse = ', '), '. Usando a reserva.')
+  stats::setNames(paste0(URL_CEM, '/pt-br/file/', ifelse(is.na(novos), .ARQUIVOS_CEM, novos)), names(.ARQUIVOS_CEM))
+}
+
 # Baixa arquivos compactados da PNAD Anual a partir do CEM/USP
 #
 #   anos: Vetor de anos a baixar (ex: c(1981, 1990, 2001))
@@ -11,25 +49,8 @@ download_pnad <- function(anos,
                           timeout = 300,
                           force_redownload = FALSE) {
   
-  # Catálogos de URLs (mantive os seus)
-  .cem_urls <- c(
-    '1981' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16141/download?token=jjkZtEOP',
-    '1982' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16142/download?token=WGa0eNI2',
-    '1983' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16143/download?token=tJDwwRqV',
-    '1984' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16144/download?token=2OoOz7sf',
-    '1985' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16145/download?token=-Vh4mk-k',
-    '1987' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16148/download?token=eN2RUwxj',
-    '1988' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16149/download?token=aDnrAbSF',
-    '1989' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16150/download?token=5ytNC0UH',
-    '1990' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16151/download?token=3viQ3U3Q',
-    '1992' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16152/download?token=s5WyH6dz',
-    '1993' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16153/download?token=EHiLzoMb',
-    '1995' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16154/download?token=lVSZFuI1',
-    '1996' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16156/download?token=UOn9wRJ1',
-    '1997' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16157/download?token=pfdhXUGF',
-    '1998' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16158/download?token=9Z7YDocC',
-    '1999' = 'https://centrodametropole.fflch.usp.br/pt-br/file/16159/download?token=BfZFW4MR'
-  )
+  # Links da página do CEM/USP, que guarda 1986 e 2001-2015 no Google Drive
+  .cem_urls <- links_cem()
   
   .gdrive_ids <- c(
     '1986' = '1_r_7ip9GU1_Ua7jsdFYHE2K9Tx8S9-pP',
@@ -78,14 +99,17 @@ download_pnad <- function(anos,
   # Cria diretório se não existir
   fs::dir_create(destino)
   
+  opcoes <- options(timeout = max(timeout, getOption('timeout')))
+  on.exit(options(opcoes), add = TRUE)
+  
   # Função para baixar com retry
   baixar_com_retry <- function(url, dest, max_tentativas = 3) {
     for (tentativa in seq_len(max_tentativas)) {
       resultado <- tryCatch({
-        download.file(url, destfile = dest, mode = 'wb', 
-                      quiet = FALSE, timeout = timeout)
+        download.file(url, destfile = dest, mode = 'wb', quiet = FALSE)
         TRUE
       }, error = function(e) {
+        unlink(dest)  # não deixa arquivo pela metade
         message("  Tentativa ", tentativa, " falhou: ", e$message)
         FALSE
       })

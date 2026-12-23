@@ -257,6 +257,12 @@ testar('tabela do README é atualizada entre as marcas, sem mexer no resto', {
   uma && !outra && t[3] == '| | 1981 | 2005 | 2026 |' && t[5] == '| Domicílios pobres (H) | 63,2% | 36,0% | 10,0% |' && t[6] == '| Índice (MPI) | 0,339 | 0,144 | 0,030 |' && t[1] == 'Início' && t[8] == 'Fim é aqui' && length(t) == 8 })
 
 
+testar('links do CEM: usa o código da página e, sem ele, a reserva', {
+  l <- suppressMessages(mpi$links_cem('<a href="/pt-br/file/16141/download?token=Novo_1-a">PNAD 1981</a>'))
+  length(l) == 16 && l[['1981']] == 'https://centrodametropole.fflch.usp.br/pt-br/file/16141/download?token=Novo_1-a' &&
+    l[['1999']] == paste0('https://centrodametropole.fflch.usp.br/pt-br/file/', mpi$.ARQUIVOS_CEM[['1999']]) })
+
+
 # --- 8. Dados do painel -----------------------------------------------------------
 
 # 900 domicílios sorteados em dois estados e dois anos

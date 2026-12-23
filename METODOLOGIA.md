@@ -167,7 +167,7 @@ A tendência é a mesma em todos os cortes, mas o nível recente depende bastant
 
 ### Banco Mundial
 
-A Plataforma de Pobreza e Desigualdade (PIP), do Banco Mundial, calcula a pobreza **monetária** do Brasil com a PNAD e a PNAD Contínua. A comparação usa a linha de US$ 8,30 por dia, em paridade de poder de compra de 2021, de 1981 a 2024. Os níveis não são comparáveis: o Banco Mundial conta pessoas e só olha a renda, e o MPI-PNAD conta domicílios e reúne 14 privações. Interessa se **as duas séries se movem juntas**.
+A Plataforma de Pobreza e Desigualdade (PIP), do Banco Mundial (World Bank, 2026), calcula a pobreza **monetária** do Brasil com a PNAD e a PNAD Contínua. A comparação usa a linha de US$ 8,30 por dia, em paridade de poder de compra de 2021, de 1981 a 2024. Os níveis não são comparáveis: o Banco Mundial conta pessoas e só olha a renda, e o MPI-PNAD conta domicílios e reúne 14 privações. Interessa se **as duas séries se movem juntas**.
 
 | | 1981 | 1983 | 1986 | 1987 | 1993 | 1995 | 2003 | 2014 | 2019 | 2024 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -182,9 +182,9 @@ A Plataforma de Pobreza e Desigualdade (PIP), do Banco Mundial, calcula a pobrez
 
 ### Sonia Rocha
 
-Sonia Rocha é referência no estudo da pobreza de longo prazo no Brasil. Rocha (2013a, *apud* Alves, 2013) mostra a pobreza de renda caindo de cerca de 70% em 1970 para 10% em 2011. As fases são parecidas com as encontradas aqui: queda pontual em 1986, redução com o Plano Real e queda contínua a partir de 2003. O nível é outro, porque a linha dela é mais baixa.
+Sonia Rocha é referência no estudo da pobreza de longo prazo no Brasil. Em trabalho apresentado no XXV Fórum Nacional, em maio de 2013, e citado por Alves (2013), ela mostra a pobreza de renda caindo de cerca de 70% em 1970 para 10% em 2011. As fases são parecidas com as encontradas aqui: queda pontual em 1986, redução com o Plano Real e queda contínua a partir de 2003. O nível é outro, porque a linha dela é mais baixa.
 
-Seu livro sobre transferências de renda (Rocha, 2013b) complementa essa leitura: trata da história desses programas desde os anos 1970, com medidas de tamanho, focalização e custo.
+Seu livro sobre transferências de renda (Rocha, 2013) complementa essa leitura: trata da história desses programas desde os anos 1970, com medidas de tamanho, focalização e custo.
 
 Rocha (2000) também critica linhas definidas como fração do salário mínimo, porque não garantem as necessidades básicas e ignoram o custo de vida de cada região. A crítica vale, em parte, para a linha usada aqui. Fixá-la em termos reais evita as oscilações do mínimo, e a renda é só um dos 14 indicadores, mas **a diferença de custo entre regiões continua como limitação**.
 
@@ -211,7 +211,7 @@ Os modelos mostram quais características estão **associadas** à pobreza, com 
 
 ### Estimativa por perfil
 
-Para cada combinação de características que existe na pesquisa, há uma porcentagem estimada, com margem, ao lado da observada. Esse modelo inclui combinações de arranjo com idade e situação, e de região com situação e área. Nas combinações com 300 entrevistas ou mais, o erro médio é de 2,2 pontos no corte de 25%.
+Para cada combinação de características que existe na pesquisa, há uma porcentagem estimada, com margem, ao lado da observada. Esse modelo inclui combinações de arranjo com idade e situação, e de região com situação e área. Nas combinações com 300 entrevistas ou mais, o erro médio no corte de 25% é de 2,2 pontos, ponderado pelo número de entrevistas (sem ponderação, é de 2,6).
 
 **A margem reflete só a amostra, e não a simplificação do modelo.** Nessas combinações, a porcentagem observada fica dentro dela em apenas 26% dos casos. Por isso, as duas devem ser lidas juntas.
 
@@ -265,21 +265,21 @@ O projeto atualiza e amplia a dissertação de mestrado do autor (Maria, 2016), 
 
 ## Referências
 
-ALVES, José Eustáquio Diniz. A redução da pobreza no Brasil entre 1970 e 2011. **EcoDebate**, 26 jul. 2013. Disponível em: https://www.ecodebate.com.br/2013/07/26/a-reducao-da-pobreza-no-brasil-entre-1970-e-2011-artigo-de-jose-eustaquio-diniz-alves/.
+Elaboradas conforme a ABNT NBR 6023:2025.
 
-CEPAL; PNUD. **Índice de pobreza multidimensional para América Latina**. Santiago: CEPAL, 2025. (LC/PUB.2025/3-P). Disponível em: https://www.cepal.org/es/publicaciones/81425-indice-pobreza-multidimensional-america-latina.
+ALVES, José Eustáquio Diniz. A redução da pobreza no Brasil entre 1970 e 2011. **EcoDebate**, [S. l.], 26 jul. 2013. Disponível em: https://www.ecodebate.com.br/2013/07/26/a-reducao-da-pobreza-no-brasil-entre-1970-e-2011-artigo-de-jose-eustaquio-diniz-alves/. Acesso em: 23 dez. 2026.
 
-MARIA, Pier Francesco De. **Família e pobreza: arranjos no Pós-Real (1995–2014)**. 2016. Dissertação (Mestrado em Demografia) – Universidade Estadual de Campinas, Campinas, 2016. Disponível em: https://doi.org/10.47749/T/UNICAMP.2016.971027.
+CEPAL; PNUD. **Índice de pobreza multidimensional para América Latina**. Santiago: CEPAL, 2025. (LC/PUB.2025/3-P). Disponível em: https://www.cepal.org/es/publicaciones/81425-indice-pobreza-multidimensional-america-latina. Acesso em: 23 dez. 2026.
 
-ROCHA, Sonia. **Pobreza e desigualdade no Brasil: o esgotamento dos efeitos distributivos do Plano Real**. Rio de Janeiro: Ipea, 2000. (Texto para Discussão, 721). Disponível em: https://repositorio.ipea.gov.br/server/api/core/bitstreams/c93e8aa0-4dbd-4136-aad9-63ac5b2c1d18/content.
+MARIA, Pier Francesco De. **Família e pobreza**: arranjos no Pós-Real (1995-2014). 2016. Dissertação (Mestrado em Demografia) – Instituto de Filosofia e Ciências Humanas, Universidade Estadual de Campinas, Campinas, 2016. DOI: https://doi.org/10.47749/T/UNICAMP.2016.971027.
 
-ROCHA, Sonia. Texto apresentado no XXV Fórum Nacional. Rio de Janeiro, maio 2013a. Citado por Alves (2013).
+ROCHA, Sonia. **Pobreza e desigualdade no Brasil**: o esgotamento dos efeitos distributivos do Plano Real. Rio de Janeiro: Ipea, 2000. (Texto para discussão, n. 721). Disponível em: https://repositorio.ipea.gov.br/server/api/core/bitstreams/c93e8aa0-4dbd-4136-aad9-63ac5b2c1d18/content. Acesso em: 23 dez. 2026.
 
-ROCHA, Sonia. **Transferências de renda no Brasil: o fim da pobreza?** Rio de Janeiro: Elsevier, 2013b.
+ROCHA, Sonia. **Transferências de renda no Brasil**: o fim da pobreza? Rio de Janeiro: Elsevier, 2013.
 
-SANTOS, Maria Emma *et al.* **A multidimensional poverty index for Latin America**. Oxford: OPHI, 2015. (OPHI Working Paper, 79). Disponível em: https://www.ophi.org.uk/sites/default/files/2024-01/OPHIWP079_0.pdf.
+SANTOS, Maria Emma; VILLATORO, Pablo; MANCERO, Xavier; GERSTENFELD, Pascual. **A multidimensional poverty index for Latin America**. Oxford: OPHI, 2015. (OPHI working paper, n. 79). Disponível em: https://www.ophi.org.uk/sites/default/files/2024-01/OPHIWP079_0.pdf. Acesso em: 23 dez. 2026.
 
-WORLD BANK. **Poverty and Inequality Platform**. Versão 20260922_2021_01_02_PROD. [Conjunto de dados]. 2026. Disponível em: https://pip.worldbank.org. Acesso em: 23 dez. 2026.
+WORLD BANK. **Poverty and Inequality Platform**. Versão 20260922_2021_01_02_PROD. Washington, DC, 2026. Base de dados. Disponível em: https://pip.worldbank.org. Acesso em: 23 dez. 2026.
 
 ---
 
@@ -289,23 +289,23 @@ Leituras para aprofundar os temas deste projeto. A lista não é exaustiva.
 
 **Medição da pobreza multidimensional**
 
-- ALKIRE, S.; FOSTER, J. Counting and multidimensional poverty measurement. **Journal of Public Economics**, v. 95, n. 7-8, p. 476-487, 2011. DOI: https://doi.org/10.1016/j.jpubeco.2010.11.006.
-- ALKIRE, S. *et al.* **Multidimensional poverty measurement and analysis**. Oxford: Oxford University Press, 2015.
-- PNUD; OPHI. **Global Multidimensional Poverty Index 2025**: overlapping hardships: poverty and climate hazards. 2025. Disponível em: https://hdr.undp.org/content/2025-global-multidimensional-poverty-index-mpi.
-- SANTOS, M. E.; VILLATORO, P. A multidimensional poverty index for Latin America. **Review of Income and Wealth**, v. 64, n. 1, p. 52-82, 2018. DOI: https://doi.org/10.1111/roiw.12275. *Versão publicada em periódico do índice usado aqui.*
+- ALKIRE, Sabina; FOSTER, James. Counting and multidimensional poverty measurement. **Journal of Public Economics**, Amsterdam, v. 95, n. 7-8, p. 476-487, 2011. DOI: https://doi.org/10.1016/j.jpubeco.2010.11.006.
+- ALKIRE, Sabina; FOSTER, James; SETH, Suman; SANTOS, Maria Emma; ROCHE, José Manuel; BALLON, Paola. **Multidimensional poverty measurement and analysis**. Oxford: Oxford University Press, 2015. DOI: https://doi.org/10.1093/acprof:oso/9780199689491.001.0001.
+- PNUD; OPHI. **2025 Global Multidimensional Poverty Index (MPI)**: overlapping hardships: poverty and climate hazards. New York: PNUD, 2025. Disponível em: https://hdr.undp.org/content/2025-global-multidimensional-poverty-index-mpi. Acesso em: 23 dez. 2026.
+- SANTOS, Maria Emma; VILLATORO, Pablo. A multidimensional poverty index for Latin America. **Review of Income and Wealth**, [S. l.], v. 64, n. 1, p. 52-82, Mar. 2018. DOI: https://doi.org/10.1111/roiw.12275. Versão publicada em periódico do índice usado aqui.
 
 **Pobreza no Brasil**
 
-- BARROS, R. P. de; CARVALHO, M. de; FRANCO, S. **Pobreza multidimensional no Brasil**. Rio de Janeiro: Ipea, 2006. (Texto para Discussão, 1227). Disponível em: https://repositorio.ipea.gov.br/bitstream/11058/1688/1/TD_1227.pdf.
-- IBGE. **Pesquisa de orçamentos familiares 2017-2018**: perfil das despesas no Brasil: indicadores de qualidade de vida. Rio de Janeiro: IBGE, 2021.
-- KAGEYAMA, A.; HOFFMANN, R. Pobreza no Brasil: uma perspectiva multidimensional. **Economia e Sociedade**, Campinas, v. 15, n. 1, p. 79-112, 2006. Disponível em: https://www.eco.unicamp.br/images/arquivos/artigos/603/05-kageyama_hoffmann.pdf.
-- ROCHA, S. **Pobreza no Brasil: afinal, de que se trata?** Rio de Janeiro: FGV, 2003.
+- BARROS, Ricardo Paes de; CARVALHO, Mirela de; FRANCO, Samuel. **Pobreza multidimensional no Brasil**. Rio de Janeiro: Ipea, 2006. (Texto para discussão, n. 1227). Disponível em: https://repositorio.ipea.gov.br/bitstream/11058/1688/1/TD_1227.pdf. Acesso em: 23 dez. 2026.
+- IBGE. **Pesquisa de orçamentos familiares 2017-2018**: perfil das despesas no Brasil: indicadores de qualidade de vida. Rio de Janeiro: IBGE, 2021. Disponível em: https://biblioteca.ibge.gov.br/visualizacao/livros/liv101886.pdf. Acesso em: 23 dez. 2026.
+- KAGEYAMA, Angela; HOFFMANN, Rodolfo. Pobreza no Brasil: uma perspectiva multidimensional. **Economia e Sociedade**, Campinas, v. 15, n. 1, p. 79-112, jan./jun. 2006. Disponível em: https://www.eco.unicamp.br/images/arquivos/artigos/603/05-kageyama_hoffmann.pdf. Acesso em: 23 dez. 2026.
+- ROCHA, Sonia. **Pobreza no Brasil**: afinal, de que se trata? Rio de Janeiro: FGV, 2003.
 
 **Arranjos domiciliares e pobreza**
 
-- BARROS, R. P. de; FOX, L.; MENDONÇA, R. Female-headed households, poverty, and the welfare of children in urban Brazil. **Economic Development and Cultural Change**, v. 45, n. 2, p. 231-257, 1997. DOI: https://doi.org/10.1086/452272.
+- BARROS, Ricardo Paes de; FOX, Louise; MENDONÇA, Rosane. Female-headed households, poverty, and the welfare of children in urban Brazil. **Economic Development and Cultural Change**, Chicago, v. 45, n. 2, p. 231-257, 1997. DOI: https://doi.org/10.1086/452272.
 
 **Modelos usados**
 
-- CHERNOZHUKOV, V.; FERNÁNDEZ-VAL, I.; MELLY, B. Inference on counterfactual distributions. **Econometrica**, v. 81, n. 6, p. 2205-2268, 2013. *Base dos modelos em vários cortes.*
-- PAPKE, L. E.; WOOLDRIDGE, J. M. Econometric methods for fractional response variables with an application to 401(k) plan participation rates. **Journal of Applied Econometrics**, v. 11, n. 6, p. 619-632, 1996. *Base do modelo de intensidade.*
+- CHERNOZHUKOV, Victor; FERNÁNDEZ-VAL, Iván; MELLY, Blaise. Inference on counterfactual distributions. **Econometrica**, [S. l.], v. 81, n. 6, p. 2205-2268, 2013. DOI: https://doi.org/10.3982/ECTA10582. Base dos modelos em vários cortes.
+- PAPKE, Leslie E.; WOOLDRIDGE, Jeffrey M. Econometric methods for fractional response variables with an application to 401(k) plan participation rates. **Journal of Applied Econometrics**, [S. l.], v. 11, n. 6, p. 619-632, Nov. 1996. DOI: https://doi.org/10.1002/(SICI)1099-1255(199611)11:6%3C619::AID-JAE418%3E3.0.CO;2-1. Base do modelo de intensidade.

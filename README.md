@@ -89,7 +89,7 @@ Se uma das quatro primeiras falhar, as seguintes não rodam. As demais são inde
 
 ## Primeira execução
 
-Os microdados não estão no repositório. Sem eles, o pipeline baixa a PNAD de 1981 a 2015 do Centro de Estudos da Metrópole (USP) e de uma cópia no Google Drive. Para a PNAD Contínua, use `refazer_anos` com os anos desejados, de 2016 em diante, ou coloque os arquivos nas pastas indicadas acima.
+Os microdados não estão no repositório. Sem eles, o pipeline baixa a PNAD de 1981 a 2015 da página do [Centro de Estudos da Metrópole (CEM/USP)](https://centrodametropole.fflch.usp.br/pt-br/download-de-dados), que guarda parte dos arquivos no Google Drive. Para a PNAD Contínua, use `refazer_anos` com os anos desejados, de 2016 em diante, ou coloque os arquivos nas pastas indicadas acima.
 
 Pacotes necessários:
 
@@ -139,17 +139,17 @@ O repositório traz só código e resultados agregados. Microdados e bases por d
 
 ## Como citar
 
-> DE MARIA, Pier Francesco. **MPI-PNAD**: pobreza multidimensional no Brasil. [S. l.]: GitHub, 2026. Disponível em: https://github.com/dpierf/MPI-PNAD. Acesso em: dia mês ano.
+> MARIA, Pier Francesco De. **MPI-PNAD**: pobreza multidimensional no Brasil. [S. l.]: GitHub, 2026. Disponível em: https://github.com/dpierf/MPI-PNAD. Acesso em: dia mês ano.
 
 Ao citar um número, informe também a data da edição, que aparece no fim da página.
 
 O projeto dá continuidade à dissertação de mestrado do autor:
 
-> MARIA, Pier Francesco De. **Família e pobreza: arranjos no Pós-Real (1995–2014)**. 2016. Dissertação (Mestrado em Demografia) – Universidade Estadual de Campinas, Campinas, 2016. Disponível em: https://doi.org/10.47749/T/UNICAMP.2016.971027.
+> MARIA, Pier Francesco De. **Família e pobreza**: arranjos no Pós-Real (1995-2014). 2016. Dissertação (Mestrado em Demografia) – Instituto de Filosofia e Ciências Humanas, Universidade Estadual de Campinas, Campinas, 2016. DOI: https://doi.org/10.47749/T/UNICAMP.2016.971027.
 
 O índice segue:
 
-> SANTOS, Maria Emma *et al.* **A multidimensional poverty index for Latin America**. Oxford: OPHI, 2015. (OPHI Working Paper, 79). Disponível em: https://www.ophi.org.uk/sites/default/files/2024-01/OPHIWP079_0.pdf.
+> SANTOS, Maria Emma; VILLATORO, Pablo; MANCERO, Xavier; GERSTENFELD, Pascual. **A multidimensional poverty index for Latin America**. Oxford: OPHI, 2015. (OPHI working paper, n. 79). Disponível em: https://www.ophi.org.uk/sites/default/files/2024-01/OPHIWP079_0.pdf. Acesso em: 23 dez. 2026.
 
 ---
 
@@ -193,11 +193,11 @@ O autor é usuário da Plataforma Lattes e, por isso, está entre os agentes a q
 
 ### Participação e responsabilidade do autor
 
-- **Escolhas metodológicas.** Foram todas do autor: unidade de análise, indicadores, cortes, linha de renda, adaptações entre os anos, arranjos e modelos. Os modelos de linguagem mediram alternativas e apontaram problemas.
+- **Escolhas metodológicas.** As decisões foram todas do autor: unidade de análise, indicadores, cortes, linha de renda, adaptações entre os anos, arranjos e modelos. Parte das alternativas foi proposta e medida pelos modelos de linguagem. Depois de propostas, elas foram questionadas e postas à prova, e só foram implementadas com a aprovação do autor.
 - **Validação da primeira versão.** O código foi lido linha a linha pelo autor, que testou casos de borda e questionou as escolhas.
 - **Validação da revisão de 23/12/2026.** O autor definiu as regras e aprovou os resultados, comparados com a versão anterior. Os cálculos foram verificados por mais de mil testes automáticos, por contas independentes e pela comparação com os microdados.
-- **Dados.** Foram usados microdados públicos do IBGE. Nenhum resultado usa dados gerados ou simulados por IA.
-- **Referências.** As fontes citadas foram localizadas e conferidas quanto à existência. O que não pôde ser consultado no original está indicado como citação indireta.
+- **Dados.** Os resultados usam microdados públicos do IBGE: a PNAD (1981 a 2015), obtida na página do CEM/USP, e a PNAD Contínua. A linha de renda usa o salário mínimo e o IPCA. Nenhum resultado usa dados gerados ou simulados por IA.
+- **Referências.** As fontes foram localizadas com apoio de IA e conferidas quanto à existência. O que foi citado por meio de outra fonte está indicado no texto. O autor responde por todas as citações.
 
 O autor mantém responsabilidade integral pela exatidão, integridade e originalidade deste trabalho, incluindo código, resultados e interpretações. As ferramentas de IA não são autoras.
 
