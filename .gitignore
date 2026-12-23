@@ -61,3 +61,6 @@ auditoria/
 
 # Registros de execucao
 logs/
+
+# Resultado da versao anterior do indice, guardado so no computador
+/mpi_summary.csv

@@ -1,5 +1,7 @@
 # MPI_PNAD: pobreza multidimensional no Brasil
 
+**[Resultados](https://dpierf.github.io/MPI_PNAD/)** · **[Metodologia](METODOLOGIA.md)** · **[Uso anual](#uso-anual)** · **[Como citar](#como-citar)**
+
 Calcula e acompanha a pobreza multidimensional nos domicílios brasileiros desde 1981, com os microdados da PNAD e da PNAD Contínua, do IBGE. O índice é o **MPI-LA** (Santos *et al.*, 2015), adaptado para que os 39 anos da série sejam comparáveis.
 
 O projeto é um *pipeline* em R, executado uma vez por ano, quando o IBGE divulga a visita 1 da PNAD Contínua.
