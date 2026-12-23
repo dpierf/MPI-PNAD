@@ -1,0 +1,58 @@
+# ==============================================================================
+# MPI_PNAD - Configuração do pipeline
+#
+# É o único arquivo a editar no uso anual. Depois, rode R/rodar_pipeline.R.
+#   ~  quer dizer "nenhum";  []  quer dizer "lista vazia"
+# ==============================================================================
+
+# --- Uso anual ----------------------------------------------------------------
+
+# Ano da PNAD Contínua (visita 1) recém-divulgado pelo IBGE. Ex.: 2026
+ano_novo: ~
+
+# Anos já processados que devem ser refeitos desde o arquivo original. Use quando o
+# IBGE relançar um ano (pesos revistos, por exemplo). Ex.: [2024, 2025]
+refazer_anos: []
+
+
+# --- O que rodar --------------------------------------------------------------
+
+etapas:
+  coleta: true      # lê os arquivos do IBGE que ainda não foram processados
+  indice: true      # calcula os indicadores e o MPI-LA, um domicílio por linha
+  resumo: true      # tabelas de resultado
+  graficos: false   # figuras da análise descritiva
+  modelos: false    # logit, quantílica e ZOIB (demorado)
+  clusters: false   # perfis de domicílio (em revisão: ainda não disponível)
+
+
+# --- Índice -------------------------------------------------------------------
+
+# Corte de pobreza: fração mínima das privações ponderadas (Santos et al., 2015)
+corte_k: 0.25
+
+# Cortes calculados para a análise de sensibilidade. Precisa incluir o corte_k
+cortes_sensibilidade: [0.10, 0.20, 0.25, 0.33, 0.40, 0.50]
+
+
+# --- Computador ---------------------------------------------------------------
+
+# Anos processados ao mesmo tempo. Cada um usa cerca de 1 a 2 GB de memória
+nucleos: 3
+
+
+# --- Pastas (a partir da raiz do projeto) ---------------------------------------
+
+pastas:
+  bruto_anual: data/01_raw/pnad
+  bruto_continua: data/01_raw/pnadc
+  completo: data/02_processed
+  filtrado: data/03_filtered
+  tabelas: output/tables
+  graficos: output/graphs
+  modelos: output/models
+  logs: logs
+
+arquivos:
+  base: data/mpi_domicilios.parquet
+  rotulos: data/mpi_rotulos.rds
