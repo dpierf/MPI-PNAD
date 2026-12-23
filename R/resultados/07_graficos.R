@@ -1,15 +1,15 @@
 # Produz os graficos e tabelas relacionados aos resultados do MPI
-#   dt: Banco de dados que foi carregado, pelo usuario, ao ler o arquivo `pnad_completa.parquet`
+#   dt: Banco de dados que foi carregado, pelo usuario, ao ler o arquivo `mpi_domicilios.parquet`
 #   grupos: Tipos de graficos que serao produzidos pela funcao
-#   k_ref: Valor escolhido (default = 0.33) para apresentacao do report
+#   k_ref: Valor escolhido (default = 0.25) para apresentacao do report
 #   cutoffs: Valores de cutoff K utilizados para os calculos do binario de pobreza
-#   dir_out: Local onde os objetos serao salvos (default = 'output')
+#   dir_out: Local onde os objetos serao salvos (default = 'output/figures')
 
 #   anos_tabs: Anos escolhidos para apresentar nas tabelas (default = de 1981 em diante, a cada 6 anos, alem do ano mais recente)
 #   anos_comp: Anos escolhidos para comparativos (default = todo ano terminado em 5, alem do ano mais recente)
 #   anos_maps: Anos escolhidos para criacao dos mapas (default = de 1981 em diante, a cada 14 anos, alem do ano mais recente)
 #   anos_dens: Anos escolhidos para analises de dominancia e densidade (default = todo ano terminado em 5, alem do ano mais recente)
-#   anos_decp: Lista de pares de ano para analise das decomposicoes (default = 1981-1990, 1990-2001, 2001-2011, 2011-2019, 2019-2025)
+#   anos_decp: Lista de pares de ano para analise das decomposicoes (default = 1981-1990, 1990-2001, 2001-2011, 2011-2019, 2019 ao ano mais recente)
 
 
 # Devolve: data.table unico, com calculos de pobreza unidimensional (RPC) e multidimensional (MPI usando cutoff K)
@@ -18,19 +18,19 @@
 analyse_mpi <- function(
     dt                   = NULL,
     grupos               = 'all',
-    k_ref                = 0.33,
+    k_ref                = 0.25,
     cutoffs              = c(0.10, 0.20, 0.25, 0.33, 0.40, 0.50),
     
-    anos_tabs            = c(1981, 1987, 1993, 1999, 2005, 2011, 2017, 2025), #Anos-padrão para as tabelas
-    anos_comp            = c(1985, 1995, 2005, 2015, 2025), #Anos-padrão para evolução da composição
-    anos_maps            = c(1981, 1995, 2009, 2025), #Anos-padrão para plotagem de mapas
-    anos_dens            = c(1985, 1995, 2005, 2015, 2025), #Anos-padrão para Lorenz e densidades
-    anos_beta            = c(1981, 2025), #Anos-padrão de início e fim da análise de convergência-beta
+    anos_tabs            = c(1981, 1987, 1993, 1999, 2005, 2011, 2017, max(dt$ano)), #Anos-padrão para as tabelas
+    anos_comp            = c(1985, 1995, 2005, 2015, max(dt$ano)), #Anos-padrão para evolução da composição
+    anos_maps            = c(1981, 1995, 2009, max(dt$ano)), #Anos-padrão para plotagem de mapas
+    anos_dens            = c(1985, 1995, 2005, 2015, max(dt$ano)), #Anos-padrão para Lorenz e densidades
+    anos_beta            = c(1981, max(dt$ano)), #Anos-padrão de início e fim da análise de convergência-beta
     anos_decp            = list(c(1981,1986), c(1986,1995), c(1995,2002), c(2002,2008),
-                                c(2008,2014), c(2014,2019), c(2019,2025)),
+                                c(2008,2014), c(2014,2019), c(2019,max(dt$ano))),
     
     dpi                  = 200, #DPI bom para visualização online sem prejuízos
-    dir_out              = 'output/graphs',
+    dir_out              = 'output/figures',
     shapefiles           = NULL,
     base_size            = 10,
     usar_fonte           = T,
@@ -58,14 +58,17 @@ analyse_mpi <- function(
       )
   }
   
+  # O score é sempre múltiplo de 1/54. Arredondar aqui evita que um score igual ao corte (como
+  # 0,50) fique de fora por imprecisão do computador
+  dt <- data.table::copy(dt)[, score := round(score * 54) / 54]
+
   anos_dt  <- sort(unique(dt$ano))
   ano_min  <- min(anos_dt)
   ano_max  <- max(anos_dt)
   
-  caption_base <- 'Fonte: PNAD anual (1981-2015) e PNAD contínua, visita 1 (2016-2025). Elaboração própria.'
+  caption_base <- paste0('Fonte: PNAD anual (1981-2015) e PNAD Contínua, visita 1 (2016-', ano_max, '). Elaboração própria.')
   
-  cache_hamp <- new.env()
-  cache_mpi_uf <- new.env()
+  k_txt        <- format(k_ref, decimal.mark = ',')
   
   
   # == 1. Setup tipográfico ====================================================
@@ -117,46 +120,49 @@ analyse_mpi <- function(
     D1 = 'D1: Estrutura',     D2 = 'D2: Densidade',    D3 = 'D3: Propriedade',
     B1 = 'B1: Água',          B2 = 'B2: Esgoto',
     B3 = 'B3: Iluminação',    B4 = 'B4: Lixo',
-    V1 = 'V1: Bens Duráveis', V2 = 'V2: Renda PC',
+    V1 = 'V1: Renda PC',       V2 = 'V2: Bens Duráveis',
     E1 = 'E1: Frequência',    E2 = 'E2: Atraso',       E3 = 'E3: Escolaridade',
     P1 = 'P1: Trabalho',      P2 = 'P2: Seguridade'
   )
   
   # Arranjos
-  ordem_arranjo  <- c(32L, 31L, 42L, 41L, 22L, 21L, 12L, 11L)
+  ordem_arranjo  <- c(32L, 31L, 52L, 51L, 42L, 41L, 22L, 21L, 12L, 11L)
   
   labels_arranjo <- c(
-    `32` = 'Feminina', `31` = 'Masculina',
-    `42` = 'Feminina', `41` = 'Masculina',
-    `22` = 'Feminina', `21` = 'Masculina',
-    `12` = 'Feminina', `11` = 'Masculina'
+    `32` = 'Unipessoal - M',       `31` = 'Unipessoal - H',
+    `52` = 'Outros - M',           `51` = 'Outros - H',
+    `42` = 'Monoparental - M',     `41` = 'Monoparental - H',
+    `22` = 'Casal sem Filhos - M', `21` = 'Casal sem Filhos - H',
+    `12` = 'Casal com Filhos - M', `11` = 'Casal com Filhos - H'
   )
-  
+
   tipo_mapa_vec <- c(
     `11` = 'Casal com Filhos', `12` = 'Casal com Filhos',
     `21` = 'Casal sem Filhos', `22` = 'Casal sem Filhos',
     `31` = 'Unipessoal',       `32` = 'Unipessoal',
-    `41` = 'Monoparental',     `42` = 'Monoparental'
+    `41` = 'Monoparental',     `42` = 'Monoparental',
+    `51` = 'Outros',           `52` = 'Outros'
   )
   
   sexo_mapa_vec <- c(
     `11` = 'Masculina', `12` = 'Feminina',
     `21` = 'Masculina', `22` = 'Feminina',
     `31` = 'Masculina', `32` = 'Feminina',
-    `41` = 'Masculina', `42` = 'Feminina'
+    `41` = 'Masculina', `42` = 'Feminina',
+    `51` = 'Masculina', `52` = 'Feminina'
   )
   
   .tipo_arranjo_map <- tipo_mapa_vec
-  .arranjo_labels   <- labels_arranjo
   
-  .cores_arranjo8 <- c(
+  .cores_arranjo_sexo <- c(
     `32` = '#00bcd4', `31` = '#01579b',
+    `52` = '#ffb74d', `51` = '#e65100',
     `42` = '#ef5350', `41` = '#b71c1c',
     `22` = '#66bb6a', `21` = '#1b5e20',
     `12` = '#ce93d8', `11` = '#4a148c'
   )
   
-  niveis_tipo <- c('Unipessoal', 'Monoparental', 'Casal sem Filhos', 'Casal com Filhos')
+  niveis_tipo <- c('Unipessoal', 'Outros', 'Monoparental', 'Casal sem Filhos', 'Casal com Filhos')
   niveis_sexo <- c('Masculina', 'Feminina')
   
   # Geografia
@@ -183,11 +189,12 @@ analyse_mpi <- function(
   
   cores_cutoff <- setNames(
     c('blue4', 'cyan2', 'green2', 'orange2', 'red3', 'purple4'),
-    paste0('k = ', cutoffs)
+    paste0('k = ', format(cutoffs, decimal.mark = ',', nsmall = 2))
   )
   
   cores_arranjo <- c(
     'Unipessoal'       = 'blue3',
+    'Outros'           = 'orange2',
     'Monoparental'     = 'red3',
     'Casal sem Filhos' = 'green3',
     'Casal com Filhos' = 'purple3'
@@ -451,10 +458,10 @@ analyse_mpi <- function(
     )
   }
   
-  .gerar_cores_anos <- function(anos, paleta = 'Spectral') {
-    anos_ordenados <- sort(anos)
-    cores <- colorRampPalette(RColorBrewer::brewer.pal(min(11, length(anos_ordenados)), paleta))(length(anos_ordenados))
-    setNames(cores, as.character(anos_ordenados))
+  # Anos em ordem, do claro (antigo) ao escuro (recente)
+  .gerar_cores_anos <- function(anos) {
+    anos <- sort(anos)
+    setNames(colorRampPalette(c('#84b9f3', '#2370cd', '#0b2a57'))(length(anos)), as.character(anos))
   }
   
   
@@ -491,6 +498,8 @@ analyse_mpi <- function(
       gt::cols_label(
         `Unipessoal - Masculina`       = 'Masculina',
         `Unipessoal - Feminina`        = 'Feminina',
+        `Outros - Masculina`           = 'Masculina',
+        `Outros - Feminina`            = 'Feminina',
         `Monoparental - Masculina`     = 'Masculina',
         `Monoparental - Feminina`      = 'Feminina',
         `Casal sem Filhos - Masculina` = 'Masculina',
@@ -499,6 +508,7 @@ analyse_mpi <- function(
         `Casal com Filhos - Feminina`  = 'Feminina'
       ) |>
       gt::tab_spanner(label = 'Unipessoal',       columns = dplyr::starts_with('Unipessoal'))       |>
+      gt::tab_spanner(label = 'Outros',           columns = dplyr::starts_with('Outros'))           |>
       gt::tab_spanner(label = 'Monoparental',     columns = dplyr::starts_with('Monoparental'))     |>
       gt::tab_spanner(label = 'Casal sem Filhos', columns = dplyr::starts_with('Casal sem Filhos')) |>
       gt::tab_spanner(label = 'Casal com Filhos', columns = dplyr::starts_with('Casal com Filhos')) |>
@@ -564,7 +574,7 @@ analyse_mpi <- function(
       gt::gt(rowname_col = 'tipo_arranjo', groupname_col = 'sexo') |>
       gt::tab_header(
         title    = 'AUC absoluta por arranjo domiciliar e ano',
-        subtitle = 'Área sob a curva H(k) para k ∈ [0,1] (×100); maior valor = maior carga de privação'
+        subtitle = 'Área sob a curva H(k) para k de 0 a 1 (×100); maior valor = maior carga de privação'
       ) |>
       gt::fmt_number(columns = dplyr::where(is.numeric), decimals = 1) |>
       gt::data_color(
@@ -600,7 +610,7 @@ analyse_mpi <- function(
       scale_x_anos() +
       ggplot2::scale_y_continuous(limits = c(0,NA), labels = scales::label_number(decimal.mark = ',',accuracy = 1), expand = ggplot2::expansion(mult = c(0,0.05))) +
       ggplot2::labs(title = 'Evolução do score médio de privação e do MPI: Brasil',
-                    subtitle = paste0('k de referência: ',k_ref), x = NULL, y = 'Valores (%)', color = NULL, caption = caption_base) +
+                    subtitle = paste0('k de referência: ',k_txt), x = NULL, y = 'Valores (%)', color = NULL, caption = caption_base) +
       theme_artigo()
   }
   
@@ -620,7 +630,7 @@ analyse_mpi <- function(
       scale_x_anos() +
       ggplot2::scale_y_continuous(limits = c(0,NA), labels = scales::label_number(decimal.mark = ',',accuracy = 1), expand = ggplot2::expansion(mult = c(0,0.2))) +
       ggplot2::labs(title = 'Evolução do MPI-Brasil e suas componentes (H e A)',
-                    subtitle = paste0('k de referência: ',k_ref), x = NULL, y = 'Valor (%)', color = NULL, fill = NULL, caption = caption_base) +
+                    subtitle = paste0('k de referência: ',k_txt), x = NULL, y = 'Valor (%)', color = NULL, fill = NULL, caption = caption_base) +
       theme_artigo()
   }
   
@@ -640,7 +650,7 @@ analyse_mpi <- function(
       ggplot2::scale_fill_manual(values = cores_macro,guide = 'none') +
       scale_x_anos() +
       ggplot2::scale_y_continuous(limits = c(0,NA), labels = scales::label_number(decimal.mark = ',',accuracy = 1), expand = ggplot2::expansion(mult = c(0,0.05))) +
-      ggplot2::labs(title = 'MPI por macrorregião: Brasil',subtitle = paste0('k de referência: ',k_ref),
+      ggplot2::labs(title = 'MPI por macrorregião: Brasil',subtitle = paste0('k de referência: ',k_txt),
                     x = NULL,y = 'MPI (%)',caption = caption_base) +
       theme_artigo() +
       ggplot2::guides(color = ggplot2::guide_legend(nrow = 1,override.aes = list(linewidth = 2.5)))
@@ -658,7 +668,7 @@ analyse_mpi <- function(
           MPI = H*A/100
         )) |> purrr::list_rbind(), .by = ano
       ) |>
-      dplyr::mutate(k_lab = factor(paste0('k = ',k),levels = paste0('k = ',cutoffs))) |>
+      dplyr::mutate(k_lab = factor(paste0('k = ', format(k, decimal.mark = ',', nsmall = 2)), levels = names(cores_cutoff))) |>
       dplyr::arrange(ano) |>
       ggplot2::ggplot(ggplot2::aes(x = ano,y = MPI,color = k_lab,group = k_lab)) +
       ggplot2::geom_line(linewidth = 0.9) +
@@ -800,8 +810,8 @@ analyse_mpi <- function(
       ggplot2::scale_fill_manual(values = cores_macro,name = 'Macrorregião') +
       scale_x_anos() +
       ggplot2::scale_y_continuous(labels = scales::label_number(decimal.mark = ',',accuracy = 0.1,suffix = ' p.p.'), expand = ggplot2::expansion(mult = c(0,0.03))) +
-      ggplot2::labs(title = 'Contribuição das macrorregiõees ao MPI nacional: Brasil',
-                    subtitle = paste0('Contribuição absoluta = (pop. região / pop. total) × MPI_região; k = ',k_ref),
+      ggplot2::labs(title = 'Contribuição das macrorregiões ao MPI nacional: Brasil',
+                    subtitle = paste0('Contribuição absoluta = (domicílios da região / total) × MPI_região; k = ',k_txt),
                     x = NULL,y = 'Contribuição ao MPI (p.p.)',caption = caption_base) +
       theme_artigo() + ggplot2::theme(panel.grid.major.x = ggplot2::element_blank()) +
       ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
@@ -828,7 +838,7 @@ analyse_mpi <- function(
                                   labels = scales::label_number(decimal.mark = ',',accuracy = 1,suffix = '%'),
                                   expand = ggplot2::expansion(mult = c(0,0))) +
       ggplot2::labs(title = 'Composição regional do MPI nacional: Brasil',
-                    subtitle = paste0('Participação relativa de cada macrorregião no MPI nacional (%); k = ',k_ref),
+                    subtitle = paste0('Participação relativa de cada macrorregião no MPI nacional (%); k = ',k_txt),
                     x = NULL,y = '% do MPI nacional',caption = caption_base) +
       theme_artigo() + ggplot2::theme(panel.grid.major.x = ggplot2::element_blank()) +
       ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
@@ -908,7 +918,7 @@ analyse_mpi <- function(
         title    = paste0('Ranking de MPI por UF: top ', top_n, ' por ano'),
         subtitle = paste0(
           'Posição das UFs pelo MPI em cada ano selecionado',
-          '\n k de referência: ', k_ref
+          '\n k de referência: ', k_txt
         ),
         x = NULL, y = 'Posição no ranking', caption = caption_base
       ) +
@@ -942,7 +952,7 @@ analyse_mpi <- function(
                                   labels = scales::label_number(decimal.mark = ',',accuracy = 1,suffix = '%'),
                                   expand = ggplot2::expansion(mult = c(0,0))) +
       ggplot2::labs(title = 'Composição do MPI nacional por arranjo domiciliar: Brasil',
-                    subtitle = paste0('Participação relativa de cada arranjo no MPI nacional (%); k = ',k_ref),
+                    subtitle = paste0('Participação relativa de cada arranjo no MPI nacional (%); k = ',k_txt),
                     x = NULL,y = '% do MPI nacional',caption = caption_base) +
       theme_artigo() + ggplot2::theme(panel.grid.major.x = ggplot2::element_blank()) +
       ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
@@ -999,7 +1009,7 @@ analyse_mpi <- function(
                                     guide = colorbar_padrao('Δ MPI (p.p.)')) +
       ggplot2::labs(
         title = paste0('Variação do MPI por UF: ',min(anos_maps),' → ',max(anos_maps)),
-        subtitle = paste0('Diferença absoluta em pontos percentuais (k = ',k_ref,')'), caption = caption_base
+        subtitle = paste0('Diferença absoluta em pontos percentuais (k = ',k_txt,')'), caption = caption_base
       ) + theme_mapa()
   }
   
@@ -1041,7 +1051,7 @@ analyse_mpi <- function(
       ) +
       ggplot2::labs(
         title    = paste0('Ranking de UFs por MPI: anos selecionados'),
-        subtitle = paste0('k de referência = ', k_ref, '; UFs ordenadas pelo ano de ', ano_ord),
+        subtitle = paste0('k de referência = ', k_txt, '; UFs ordenadas pelo ano de ', ano_ord),
         x = 'MPI (%)', y = NULL, caption = caption_base
       ) +
       theme_artigo() +
@@ -1067,42 +1077,22 @@ analyse_mpi <- function(
       ) |>
       dplyr::arrange(ano)
     
-    # Fator linear que mapeia CV no eixo do DP para o eixo secundário
-    fator <- max(dados$dp, na.rm = T) / max(dados$cv, na.rm = T)
-    
     dados |>
-      dplyr::mutate(cv_scaled = cv * fator) |>
-      ggplot2::ggplot(ggplot2::aes(x = ano)) +
-      ggplot2::geom_line(ggplot2::aes(y = dp,        color = 'Desvio padrão (p.p.)'),        linewidth = 0.8) +
-      ggplot2::geom_point(ggplot2::aes(y = dp,       color = 'Desvio padrão (p.p.)'),
-                          fill = 'white', shape = 21, size = 2.2, stroke = 0.9) +
-      ggplot2::geom_line(ggplot2::aes(y = cv_scaled, color = 'Coeficiente de variação (%)'),
-                         linewidth = 0.8, linetype = 'dashed') +
-      ggplot2::geom_point(ggplot2::aes(y = cv_scaled, color = 'Coeficiente de variação (%)'),
-                          fill = 'white', shape = 21, size = 2.2, stroke = 0.9) +
-      ggplot2::scale_color_manual(
-        values = c('Desvio padrão (p.p.)' = '#0277bd', 'Coeficiente de variação (%)' = '#b71c1c'),
-        name   = NULL
-      ) +
+      tidyr::pivot_longer(c(dp, cv), names_to = 'metrica', values_to = 'valor') |>
+      dplyr::mutate(metrica = factor(metrica, levels = c('dp', 'cv'), labels = c('Desvio padrão (p.p.)', 'Coeficiente de variação (%)'))) |>
+      ggplot2::ggplot(ggplot2::aes(x = ano, y = valor)) +
+      ggplot2::geom_line(linewidth = 0.8, color = '#0277bd') +
+      ggplot2::geom_point(fill = 'white', color = '#0277bd', shape = 21, size = 2.2, stroke = 0.9) +
+      ggplot2::facet_wrap(~ metrica, ncol = 1, scales = 'free_y') +
       scale_x_anos() +
-      ggplot2::scale_y_continuous(
-        name     = 'Desvio padrão (p.p.)',
-        limits   = c(0, NA),
-        labels   = scales::label_number(decimal.mark = ',', accuracy = 0.1),
-        expand   = ggplot2::expansion(mult = c(0, 0.08)),
-        sec.axis = ggplot2::sec_axis(
-          transform = \(x) x / fator,
-          name      = 'Coeficiente de variação (%)',
-          labels    = scales::label_number(decimal.mark = ',', accuracy = 0.1)
-        )
-      ) +
+      ggplot2::scale_y_continuous(limits = c(0, NA), labels = scales::label_number(decimal.mark = ',', accuracy = 0.1),
+                                  expand = ggplot2::expansion(mult = c(0, 0.08))) +
       ggplot2::labs(
         title    = 'Sigma-convergência do MPI entre UFs: Brasil',
-        subtitle = paste0('Dispersão interestadual do MPI ao longo do tempo (k de referência: ', k_ref, ')'),
-        x = NULL, caption = caption_base
+        subtitle = paste0('Dispersão interestadual do MPI ao longo do tempo (k de referência: ', k_txt, ')'),
+        x = NULL, y = NULL, caption = caption_base
       ) +
-      theme_artigo() +
-      ggplot2::guides(color = ggplot2::guide_legend(nrow = 1, override.aes = list(linewidth = 2.5)))
+      theme_artigo()
   }
   
   .plot_beta_convergencia <- function() {
@@ -1135,7 +1125,7 @@ analyse_mpi <- function(
                         hjust = 1,vjust = 1,size = 3.5,color = 'grey30',fontface = 'italic') +
       ggplot2::labs(
         title = paste0('Beta-convergência do MPI entre UFs: ',min(anos_beta),' → ',max(anos_beta)),
-        subtitle = paste0('Variação acumulada do MPI (p.p.) vs. nível inicial (k = ',k_ref,')'),
+        subtitle = paste0('Variação acumulada do MPI (p.p.) vs. nível inicial (k = ',k_txt,')'),
         x = paste0('MPI em ',min(anos_beta),' (%)'),
         y = paste0('Δ MPI ',min(anos_beta),' → ',max(anos_beta),' (p.p.)'),
         caption = caption_base
@@ -1284,7 +1274,7 @@ analyse_mpi <- function(
       ggplot2::scale_color_manual(values = c('claro' = 'white', 'escuro' = 'grey20'),guide = 'none') +
       ggplot2::scale_x_continuous(breaks = anos_dt,expand = ggplot2::expansion(mult = c(0,0))) +
       ggplot2::labs(title = 'Taxa de privação por indicador e ano: Brasil',
-                    subtitle = 'Proporção ponderada da população privada em cada indicador',
+                    subtitle = 'Proporção ponderada dos domicílios privados em cada indicador',
                     x = NULL,y = NULL,caption = caption_base) +
       theme_artigo() +
       ggplot2::theme(
@@ -1368,8 +1358,8 @@ analyse_mpi <- function(
                                     guide = colorbar_padrao('Co-ocorrência (%)')) +
       ggplot2::scale_color_manual(values = c('claro' = 'white', 'escuro' = 'grey20'),guide = 'none') +
       ggplot2::facet_grid(dim_y~dim_x,scales = 'free',space = 'free',switch = 'both') +
-      ggplot2::labs(title = paste0('Matriz de co-ocorrência de privaçõees: ',ano_ref),
-                    subtitle = 'Proporção ponderada da população privada simultaneamente em cada par (%)\nDiagonal = taxa de privação individual',
+      ggplot2::labs(title = paste0('Matriz de co-ocorrência de privações: ',ano_ref),
+                    subtitle = 'Proporção ponderada dos domicílios privados simultaneamente em cada par (%)\nDiagonal = taxa de privação individual',
                     x = NULL,y = NULL,caption = caption_base) +
       theme_artigo() +
       ggplot2::theme(
@@ -1398,8 +1388,8 @@ analyse_mpi <- function(
       ggplot2::scale_fill_brewer(palette = 'Dark2',guide = 'none') +
       scale_x_anos() +
       ggplot2::scale_y_continuous(limits = c(0,NA),labels = scales::label_number(decimal.mark = ',',accuracy = 1,suffix = '%'),expand = ggplot2::expansion(mult = c(0,0.05))) +
-      ggplot2::labs(title = 'Evolução da co-ocorrência de privaçõees: Brasil',
-                    subtitle = 'Proporção ponderada da população privada simultaneamente em pares selecionados',
+      ggplot2::labs(title = 'Evolução da co-ocorrência de privações: Brasil',
+                    subtitle = 'Proporção ponderada dos domicílios privados simultaneamente em pares selecionados',
                     x = NULL,y = 'Co-ocorrência (%)',caption = caption_base) +
       theme_artigo() +
       ggplot2::guides(color = ggplot2::guide_legend(nrow = 2,override.aes = list(linewidth = 2.5)))
@@ -1420,12 +1410,12 @@ analyse_mpi <- function(
       ggplot2::ggplot(ggplot2::aes(x = k,y = H,color = ano,group = ano)) +
       ggplot2::geom_line(linewidth = 0.8,alpha = 0.9) +
       ggplot2::geom_vline(xintercept = k_ref,linetype = 'dashed',linewidth = 0.5,color = 'grey40') +
-      ggplot2::annotate('text',x = k_ref+0.02,y = 95,label = paste0('k = ',k_ref),hjust = 0,size = 3.5,color = 'grey40',fontface = 'italic') +
+      ggplot2::annotate('text',x = k_ref+0.02,y = 95,label = paste0('k = ',k_txt),hjust = 0,size = 3.5,color = 'grey40',fontface = 'italic') +
       ggplot2::scale_color_manual(values = cores_anos,name = 'Ano') +
       ggplot2::scale_x_continuous(labels = scales::label_percent(decimal.mark = ',',accuracy = 1),expand = ggplot2::expansion(mult = c(0.01,0.01))) +
       ggplot2::scale_y_continuous(limits = c(0,100),labels = scales::label_number(decimal.mark = ',',accuracy = 1,suffix = '%'),expand = ggplot2::expansion(mult = c(0,0.02))) +
       ggplot2::labs(title = 'Curva de incidência de privação: Brasil',
-                    subtitle = 'Proporção ponderada da população com score ≥ k, para todo k ∈ [0,1]',
+                    subtitle = 'Proporção ponderada dos domicílios com score ≥ k, para todo k de 0 a 1',
                     x = 'Cutoff k',y = 'H(k): Incidência (%)',caption = caption_base) +
       theme_artigo() +
       ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 0,hjust = 0.5)) +
@@ -1433,10 +1423,7 @@ analyse_mpi <- function(
   }
   
   .plot_densidade_score <- function() {
-    cores_todos <- setNames(
-      colorRampPalette(c('#4a148c', '#f9a825', '#e65100'))(length(anos_dens)),
-      as.character(sort(anos_dens))
-    )
+    cores_todos <- .gerar_cores_anos(anos_dens)
     dt |>
       dplyr::filter(ano %in% anos_dens) |>
       dplyr::mutate(
@@ -1447,7 +1434,7 @@ analyse_mpi <- function(
       ggplot2::geom_density(bw=0.02,linewidth=0.8,alpha=0.85) +
       ggplot2::geom_vline(xintercept = k_ref, linetype = 'dashed', linewidth = 0.5, color = 'grey40') +
       ggplot2::annotate('text', x = k_ref + 0.02, y = Inf,
-                        label = paste0('k = ', k_ref), hjust = 0, vjust = 1.5,
+                        label = paste0('k = ', k_txt), hjust = 0, vjust = 1.5,
                         size = 3.5, color = 'grey40', fontface = 'italic') +
       ggplot2::scale_color_manual(values = cores_todos, name = 'Ano') +
       ggplot2::scale_x_continuous(
@@ -1461,7 +1448,7 @@ analyse_mpi <- function(
       ) +
       ggplot2::labs(
         title    = 'Distribuição do score de privação: Brasil',
-        subtitle = paste0('Densidade ponderada do score individual; linha tracejada = k de referência (', k_ref, ')'),
+        subtitle = paste0('Densidade ponderada do score dos domicílios; linha tracejada = k de referência (', k_txt, ')'),
         x = 'Score de privação', y = 'Densidade', caption = caption_base
       ) +
       theme_artigo() +
@@ -1480,7 +1467,7 @@ analyse_mpi <- function(
       ggplot2::geom_density(bw = 0.02, linewidth = 0.8, alpha = 0.85) +
       ggplot2::geom_vline(xintercept = k_ref, linetype = 'dashed', linewidth = 0.5, color = 'grey40') +
       ggplot2::annotate('text', x = k_ref + 0.02, y = Inf,
-                        label = paste0('k = ', k_ref), hjust = 0, vjust = 1.5,
+                        label = paste0('k = ', k_txt), hjust = 0, vjust = 1.5,
                         size = 3.5, color = 'grey40', fontface = 'italic') +
       ggplot2::scale_color_manual(values = .cores_tipo_arranjo, name = 'Arranjo') +
       ggplot2::scale_x_continuous(
@@ -1495,7 +1482,7 @@ analyse_mpi <- function(
       ) +
       ggplot2::labs(
         title    = paste0('Distribuição do score por arranjo domiciliar: ', ano_ref),
-        subtitle = paste0('Densidade ponderada por tipo de arranjo; linha tracejada = k (', k_ref, ')'),
+        subtitle = paste0('Densidade ponderada por tipo de arranjo; linha tracejada = k (', k_txt, ')'),
         x = 'Score de privação', y = 'Densidade', caption = caption_base
       ) +
       theme_artigo() +
@@ -1534,7 +1521,7 @@ analyse_mpi <- function(
       ggplot2::scale_fill_manual(values = c('Efeito H (incidência)' = 'navyblue', 'Efeito A (intensidade)' = 'palegreen3')) +
       ggplot2::scale_y_continuous(labels = scales::label_number(decimal.mark = ',',accuracy = 0.1,style_positive = 'plus',suffix = ' p.p.')) +
       ggplot2::labs(title = 'Decomposição temporal do MPI: Brasil',
-                    subtitle = paste0('ΔMPI = Efeito H · Ā + Efeito A · H̄ (decomposição simétrica; k de referência: ',k_ref),                    
+                    subtitle = paste0('ΔMPI = Efeito H · Ā + Efeito A · H̄ (decomposição simétrica; k de referência: ',k_txt),                    
                     x = NULL,y = 'Contribuição (p.p.)',fill = NULL,caption = caption_base) +
       theme_artigo() +
       ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 0,hjust = 0.5), panel.grid.major.x = ggplot2::element_blank()) +
@@ -1569,7 +1556,7 @@ analyse_mpi <- function(
       ggplot2::scale_x_continuous(breaks = anos_ord,expand = ggplot2::expansion(mult = c(0.01,0.01))) +
       ggplot2::scale_y_continuous(labels = scales::label_number(decimal.mark = ',',accuracy = 0.1,style_positive = 'plus',suffix = ' p.p.')) +
       ggplot2::labs(title = 'Decomposição acumulada do ΔMPI: Brasil',
-                    subtitle = paste0('Contribuição acumulada de H e A desde ',ano_min,'; k de referência: ',k_ref),
+                    subtitle = paste0('Contribuição acumulada de H e A desde ',ano_min,'; k de referência: ',k_txt),
                     x = NULL,y = 'Contribuição acumulada (p.p.)',color = NULL,fill = NULL,caption = caption_base) +
       theme_artigo() +
       ggplot2::guides(color = ggplot2::guide_legend(nrow = 1,override.aes = list(linewidth = 2.5)),fill = 'none')
@@ -1586,12 +1573,12 @@ analyse_mpi <- function(
       ggplot2::ggplot(ggplot2::aes(x = k,y = H,color = grupo,group = grupo)) +
       ggplot2::geom_line(linewidth = 0.8,alpha = 0.9) +
       ggplot2::geom_vline(xintercept = k_ref,linetype = 'dashed',linewidth = 0.5,color = 'grey40') +
-      ggplot2::annotate('text',x = k_ref+0.02,y = 97,label = paste0('k = ',k_ref),hjust = 0,size = 3.5,color = 'grey40',fontface = 'italic') +
+      ggplot2::annotate('text',x = k_ref+0.02,y = 97,label = paste0('k = ',k_txt),hjust = 0,size = 3.5,color = 'grey40',fontface = 'italic') +
       ggplot2::scale_color_manual(values = .cores_tipo_arranjo,name = 'Arranjo') +
       ggplot2::scale_x_continuous(labels = scales::label_percent(decimal.mark = ',',accuracy = 1),expand = ggplot2::expansion(mult = c(0.01,0.01))) +
       ggplot2::scale_y_continuous(limits = c(0,100),labels = scales::label_number(decimal.mark = ',',accuracy = 1,suffix = '%'),expand = ggplot2::expansion(mult = c(0,0.02))) +
       ggplot2::labs(title = paste0('Dominância estocástica por arranjo domiciliar: ',ano_ref),
-                    subtitle = 'H(k) para todo k ∈ [0,1]; curva inferior domina estocasticamente',
+                    subtitle = 'H(k) para todo k de 0 a 1; curva inferior domina estocasticamente',
                     x = 'Cutoff k',y = 'H(k): Incidência (%)',caption = caption_base) +
       theme_artigo() + ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 0,hjust = 0.5)) +
       ggplot2::guides(color = ggplot2::guide_legend(nrow = 1,override.aes = list(linewidth = 2.5)))
@@ -1606,12 +1593,12 @@ analyse_mpi <- function(
       ggplot2::ggplot(ggplot2::aes(x = k,y = H,color = grupo,group = grupo)) +
       ggplot2::geom_line(linewidth = 0.8,alpha = 0.9) +
       ggplot2::geom_vline(xintercept = k_ref,linetype = 'dashed',linewidth = 0.5,color = 'grey40') +
-      ggplot2::annotate('text',x = k_ref+0.02,y = 97,label = paste0('k = ',k_ref),hjust = 0,size = 3.5,color = 'grey40',fontface = 'italic') +
+      ggplot2::annotate('text',x = k_ref+0.02,y = 97,label = paste0('k = ',k_txt),hjust = 0,size = 3.5,color = 'grey40',fontface = 'italic') +
       ggplot2::scale_color_manual(values = cores_macro,name = 'Macrorregião') +
       ggplot2::scale_x_continuous(labels = scales::label_percent(decimal.mark = ',',accuracy = 1),expand = ggplot2::expansion(mult = c(0.01,0.01))) +
       ggplot2::scale_y_continuous(limits = c(0,100),labels = scales::label_number(decimal.mark = ',',accuracy = 1,suffix = '%'),expand = ggplot2::expansion(mult = c(0,0.02))) +
       ggplot2::labs(title = paste0('Dominância estocástica por macrorregião: ',ano_ref),
-                    subtitle = 'H(k) para todo k ∈ [0,1]; curva inferior domina estocasticamente',
+                    subtitle = 'H(k) para todo k de 0 a 1; curva inferior domina estocasticamente',
                     x = 'Cutoff k',y = 'H(k): Incidência (%)',caption = caption_base) +
       theme_artigo() + ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 0,hjust = 0.5)) +
       ggplot2::guides(color = ggplot2::guide_legend(nrow = 1,override.aes = list(linewidth = 2.5)))
@@ -1634,8 +1621,8 @@ analyse_mpi <- function(
       ggplot2::scale_x_continuous(limits = c(0,1),labels = scales::label_percent(decimal.mark = ',',accuracy = 1),expand = ggplot2::expansion(mult = c(0,0))) +
       ggplot2::scale_y_continuous(limits = c(0,1),oob = scales::squish,labels = scales::label_percent(decimal.mark = ',',accuracy = 1),expand = ggplot2::expansion(mult = c(0,0))) +
       ggplot2::labs(title = 'Curva de Lorenz do score de privação: Brasil',
-                    subtitle = 'Proporção acumulada do score vs. proporção acumulada da população\nQuanto mais afastada da diagonal, maior a concentração da privação',
-                    x = 'Proporção acumulada da população (%)',y = 'Proporção acumulada do score (%)',caption = caption_base) +
+                    subtitle = 'Proporção acumulada do score vs. proporção acumulada dos domicílios\nQuanto mais afastada da diagonal, maior a concentração da privação',
+                    x = 'Proporção acumulada dos domicílios (%)',y = 'Proporção acumulada do score (%)',caption = caption_base) +
       theme_artigo() +
       ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 0,hjust = 0.5), aspect.ratio = 1) +
       ggplot2::guides(color = ggplot2::guide_legend(nrow = 1,override.aes = list(linewidth = 2.5)))
@@ -1653,7 +1640,7 @@ analyse_mpi <- function(
       ggplot2::scale_y_continuous(limits = c(0,1),oob = scales::squish,
                                   labels = scales::label_number(decimal.mark = ',',accuracy = 0.01),expand = ggplot2::expansion(mult = c(0,0.05))) +
       ggplot2::labs(title = 'Índice de Gini do score de privação: Brasil',
-                    subtitle = 'Concentração da privação multidimensional entre indivíduos ao longo do tempo\nGini = 0 → distribuição uniforme; Gini = 1 → privação totalmente concentrada',
+                    subtitle = 'Concentração da privação multidimensional entre domicílios ao longo do tempo\nGini = 0 → distribuição uniforme; Gini = 1 → privação totalmente concentrada',
                     x = NULL,y = 'Gini da privação',caption = caption_base) +
       theme_artigo()
   }
@@ -1701,6 +1688,7 @@ analyse_mpi <- function(
       ggplot2::facet_wrap(~ ano, ncol = ncol_f) +
       ggplot2::scale_color_manual(values = cores, name = NULL) +
       ggplot2::scale_x_continuous(
+        breaks = c(0.25, 0.5, 0.75),
         limits = c(0, 1),
         labels = scales::label_percent(decimal.mark = ',', accuracy = 1),
         expand = ggplot2::expansion(mult = c(0, 0))
@@ -1713,8 +1701,8 @@ analyse_mpi <- function(
       ) +
       ggplot2::labs(
         title    = paste0('Curva de Lorenz por ', atb),
-        subtitle = 'Proporção acumulada do score vs. população\nCurva mais afastada da diagonal → maior concentração interna',
-        x        = 'Proporção acumulada da população (%)',
+        subtitle = 'Proporção acumulada do score vs. domicílios\nCurva mais afastada da diagonal → maior concentração interna',
+        x        = 'Proporção acumulada dos domicílios (%)',
         y        = 'Proporção acumulada do score (%)',
         caption  = caption_base
       ) +
@@ -1757,6 +1745,7 @@ analyse_mpi <- function(
     
     dplyr::bind_rows(por_grupo, total) |>
       dplyr::arrange(ano) |>
+      dplyr::mutate(serie = factor(serie, levels = names(cores_plot))) |>
       ggplot2::ggplot(ggplot2::aes(x = ano, y = gini, color = serie, group = serie)) +
       ggplot2::geom_line(data = \(d) dplyr::filter(d, serie != 'Total'), linewidth = 0.8) +
       ggplot2::geom_line(data = \(d) dplyr::filter(d, serie == 'Total'), linewidth = 1.4, linetype = 'dashed') +
@@ -1785,7 +1774,7 @@ analyse_mpi <- function(
   
   ############################### GRÁFICOS NOVOS ###############################
   
-  # ── 1. Variação do MPI por UF — 8 mapas (um por arranjo/sexo) ────────────────
+  # ── 1. Variação do MPI por UF — um mapa por arranjo/sexo ────────────────
   
   .plot_delta_mpi_uf_arranjo <- function() {
     
@@ -1836,7 +1825,7 @@ analyse_mpi <- function(
       ggplot2::labs(
         title    = paste0('Varia\u00e7\u00e3o do MPI por UF e arranjo domiciliar \u2014 ',
                           min(anos_maps), ' \u2192 ', max(anos_maps)),
-        subtitle = paste0('Diferen\u00e7a absoluta em pontos percentuais (k = ', k_ref, ')'),
+        subtitle = paste0('Diferen\u00e7a absoluta em pontos percentuais (k = ', k_txt, ')'),
         caption  = caption_base
       ) +
       theme_mapa()
@@ -1849,20 +1838,20 @@ analyse_mpi <- function(
     
     dados <- dt |>
       dplyr::mutate(
-        arranjo8 = factor(arranjo_full, levels = ordem_arranjo)
+        arranjo_sexo = factor(arranjo_full, levels = ordem_arranjo)
       ) |>
-      dplyr::filter(!is.na(arranjo8)) |>
+      dplyr::filter(!is.na(arranjo_sexo)) |>
       dplyr::summarise(
         H   = weighted.mean(score >= k_ref,        w = peso,             na.rm = TRUE),
         A   = weighted.mean(score[score >= k_ref], w = peso[score >= k_ref], na.rm = TRUE),
         MPI = 100 * H * A,
-        .by = c(ano, uf, arranjo8)
+        .by = c(ano, uf, arranjo_sexo)
       ) |>
       dplyr::summarise(
         dp  = sd(MPI,   na.rm = TRUE),
         med = mean(MPI, na.rm = TRUE),
         cv  = 100 * dp / med,
-        .by = c(ano, arranjo8)
+        .by = c(ano, arranjo_sexo)
       ) |>
       dplyr::arrange(ano) |>
       tidyr::pivot_longer(c(dp, cv), names_to = 'metrica', values_to = 'valor') |>
@@ -1873,15 +1862,15 @@ analyse_mpi <- function(
         )
       )
     
-    ggplot2::ggplot(dados, ggplot2::aes(x = ano, y = valor, color = arranjo8, group = arranjo8)) +
+    ggplot2::ggplot(dados, ggplot2::aes(x = ano, y = valor, color = arranjo_sexo, group = arranjo_sexo)) +
       ggplot2::geom_line(linewidth = 0.8) +
       ggplot2::geom_point(
-        ggplot2::aes(fill = arranjo8),
+        ggplot2::aes(fill = arranjo_sexo),
         shape = 21, size = 2, stroke = 0.5, color = 'white'
       ) +
       ggplot2::facet_wrap(~ metrica, ncol = 1, scales = 'free_y') +
-      ggplot2::scale_color_manual(values = .cores_arranjo8, name = 'Arranjo') +
-      ggplot2::scale_fill_manual(values  = .cores_arranjo8, guide = 'none') +
+      ggplot2::scale_color_manual(values = .cores_arranjo_sexo, labels = labels_arranjo, name = 'Arranjo') +
+      ggplot2::scale_fill_manual(values  = .cores_arranjo_sexo, guide = 'none') +
       scale_x_anos() +
       ggplot2::scale_y_continuous(
         limits = c(0, NA),
@@ -1890,7 +1879,7 @@ analyse_mpi <- function(
       ) +
       ggplot2::labs(
         title    = 'Sigma-converg\u00eancia do MPI por arranjo domiciliar \u2014 Brasil',
-        subtitle = paste0('Dispers\u00e3o interestadual do MPI por arranjo/sexo (k = ', k_ref, ')'),
+        subtitle = paste0('Dispers\u00e3o interestadual do MPI por arranjo/sexo (k = ', k_txt, ')'),
         x = NULL, y = NULL, caption = caption_base
       ) +
       theme_artigo() +
@@ -1905,10 +1894,10 @@ analyse_mpi <- function(
   }
   
   
-  # ── 3. Dominância estocástica — 8 arranjos facetados ──────────────────────────
+  # ── 3. Dominância estocástica — arranjos facetados ──────────────────────────
   # Cada painel = 1 arranjo, com curva H(k) do arranjo + linha de referência Brasil
   
-  .plot_dominancia_arranjo8 <- function(ano_ref = max(anos_maps)) {
+  .plot_dominancia_arranjo_sexo <- function(ano_ref = max(anos_maps)) {
     
     sub_global <- dt[ano == ano_ref]
     curva_brasil <- purrr::map_dbl(
@@ -1926,14 +1915,10 @@ analyse_mpi <- function(
           H            = H,
           arranjo      = arr,
           tipo_arranjo = factor(tipo_mapa_vec[as.character(arr)], levels = niveis_tipo),
-          sexo         = factor(sexo_mapa_vec[as.character(arr)], levels = niveis_sexo),
-          label_arranjo = .arranjo_labels[as.character(arr)]
+          sexo         = factor(sexo_mapa_vec[as.character(arr)], levels = niveis_sexo)
         ))()
     }) |>
-      dplyr::left_join(ref, by = 'k') |>
-      dplyr::mutate(
-        label_arranjo = factor(label_arranjo, levels = unname(.arranjo_labels[ordem_arranjo]))
-      )
+      dplyr::left_join(ref, by = 'k')
     
     ggplot2::ggplot(curvas, ggplot2::aes(x = k)) +
       ggplot2::geom_line(ggplot2::aes(y = H_brasil),
@@ -1943,6 +1928,7 @@ analyse_mpi <- function(
       ggplot2::facet_grid(sexo ~ tipo_arranjo, switch = 'y') +
       ggplot2::scale_color_manual(values = .cores_tipo_arranjo, name = 'Arranjo', guide = 'none') +
       ggplot2::scale_x_continuous(
+        breaks = c(0.25, 0.5, 0.75),
         labels = scales::label_percent(decimal.mark = ',', accuracy = 1),
         expand = ggplot2::expansion(mult = c(0.01, 0.01))
       ) +
@@ -1953,7 +1939,7 @@ analyse_mpi <- function(
       ) +
       ggplot2::labs(
         title    = paste0('Domin\u00e2ncia estoc\u00e1stica por arranjo domiciliar e sexo \u2014 ', ano_ref),
-        subtitle = 'H(k) para todo k \u2208 [0,1]; linha cinza tracejada = Brasil total',
+        subtitle = 'H(k) para todo k de 0 a 1; linha cinza tracejada = Brasil total',
         x = 'Cutoff k', y = 'H(k) \u2014 Incid\u00eancia (%)',
         caption = caption_base
       ) +
@@ -1968,9 +1954,9 @@ analyse_mpi <- function(
   }
   
   
-  # ── 4. Distribuição do score por arranjo/sexo (2×4, anos selecionados) ────────
+  # ── 4. Distribuição do score por arranjo/sexo (anos selecionados) ────────
   
-  .plot_densidade_arranjo8 <- function() {
+  .plot_densidade_arranjo_sexo <- function() {
     
     anos_ref <- anos_dens[seq(1, length(anos_dens), length.out = min(3, length(anos_dens)))] |>
       round() |> as.integer()
@@ -2001,11 +1987,12 @@ analyse_mpi <- function(
       ggplot2::geom_density(bw = 0.02, linewidth = 0.8) +
       ggplot2::geom_vline(xintercept = k_ref, linetype = 'dashed', linewidth = 0.4, color = 'grey40') +
       ggplot2::annotate('text', x = k_ref + 0.02, y = Inf,
-                        label = paste0('k = ', k_ref), hjust = 0, vjust = 1.5,
+                        label = paste0('k = ', k_txt), hjust = 0, vjust = 1.5,
                         size = 3.5, color = 'grey40', fontface = 'italic') +
       ggplot2::facet_grid(sexo ~ tipo_arranjo, switch = 'y') +
       ggplot2::scale_color_manual(values = cores_anos, name = 'Ano') +
       ggplot2::scale_x_continuous(
+        breaks = c(0.25, 0.5, 0.75),
         limits = c(0, 1),
         labels = scales::label_percent(decimal.mark = ',', accuracy = 1),
         expand = ggplot2::expansion(mult = c(0.01, 0.01))
@@ -2020,7 +2007,7 @@ analyse_mpi <- function(
         title    = 'Distribuição do score de privação por arranjo domiciliar e sexo',
         subtitle = paste0(
           'Densidade ponderada; eixos fixos para comparabilidade; ',
-          'linha tracejada = k (', k_ref, ')'
+          'linha tracejada = k (', k_txt, ')'
         ),
         x = 'Score de privação', y = 'Densidade',
         caption = caption_base
@@ -2080,7 +2067,7 @@ analyse_mpi <- function(
       
       plot_curva_incidencia      = list(fun = .plot_curva_incidencia,                     w = .w,  h = .h,  type = 'gg', grupo = 'densidade'),
       plot_densidade_score       = list(fun = .plot_densidade_score,                      w = .w,  h = .h,  type = 'gg', grupo = 'densidade'),
-      plot_densidade_arranjo8    = list(fun = .plot_densidade_arranjo8,                   w = .w,  h = .h,  type = 'gg', grupo = 'densidade'),
+      plot_densidade_arranjo_sexo    = list(fun = .plot_densidade_arranjo_sexo,                   w = .w,  h = .h,  type = 'gg', grupo = 'densidade'),
       
       plot_lorenz_serie          = list(fun = .plot_lorenz_serie,                         w = .w,  h = .h,  type = 'gg', grupo = 'concentracao'),
       plot_gini_arranjo_serie    = list(fun = \() .plot_gini_grupo_serie('tipo_arranjo'), w = .w,  h = .h,  type = 'gg', grupo = 'concentracao'),
@@ -2118,8 +2105,8 @@ analyse_mpi <- function(
       paste0('dominancia_arranjo_', anos_maps)
     ),
     purrr::set_names(
-      purrr::map(anos_maps, \(yr)  list(fun = \() .plot_dominancia_arranjo8(yr),          w = .w,  h = .h,  type = 'gg', grupo = 'dominancia')),
-      paste0('dominancia_arranjo8_', anos_maps)
+      purrr::map(anos_maps, \(yr)  list(fun = \() .plot_dominancia_arranjo_sexo(yr),          w = .w,  h = .h,  type = 'gg', grupo = 'dominancia')),
+      paste0('dominancia_arranjo_sexo_', anos_maps)
     ),
     purrr::set_names(
       purrr::map(anos_maps,\(yr)   list(fun = \() .plot_dominancia_macro(yr),             w = .w,  h = .h,  type = 'gg', grupo = 'dominancia')),
@@ -2147,10 +2134,11 @@ analyse_mpi <- function(
   # == 9. Renderização e exportação ============================================
   
   .salvar_output <- function(obj, nm, entry) {
-    path <- fs::path(dir_out, paste0(nm, '.', ext))
+    # Tabelas saem em HTML, que dispensa navegador para gravar; figuras, no formato de ext
+    path <- fs::path(dir_out, paste0(nm, '.', if (entry$type == 'gt') 'html' else ext))
     
     if (entry$type == 'gt') {
-      gt::gtsave(obj, filename = path, zoom = 4, expand = 10)
+      gt::gtsave(obj, filename = path)
     } else {
       ggplot2::ggsave(
         filename = path, 
@@ -2168,6 +2156,7 @@ analyse_mpi <- function(
   }
 
   results <- vector('list', length(targets)) |> setNames(targets)
+  erros   <- character()
   
   handler_ant <- progressr::handlers()
   progressr::handlers(progressr::handler_progress(
@@ -2187,10 +2176,12 @@ analyse_mpi <- function(
         results[[nm]] <- obj
       }, error = function(e) {
         message('\n[ERRO] ', nm, ': ', conditionMessage(e))
+        erros <<- c(erros, nm)
       })
     }
     
   })
   
+  if (length(erros) > 0) stop(length(erros), ' figura(s) com erro: ', paste(erros, collapse = ', '))
   invisible(results)
 }

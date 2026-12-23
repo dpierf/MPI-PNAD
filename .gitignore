@@ -54,6 +54,7 @@ data/
 # Resultados pesados, recriados pelo pipeline
 output/models/
 output/graphs/
+output/figures/
 
 # Auditoria interna: fora do repositorio publico por enquanto
 auditoria/

@@ -55,7 +55,7 @@ pastas:
   completo: data/02_processed
   filtrado: data/03_filtered
   tabelas: output/tables
-  graficos: output/graphs
+  graficos: output/figures
   modelos: output/models
   logs: logs
 

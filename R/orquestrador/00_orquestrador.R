@@ -23,7 +23,7 @@ PACOTES <- c(
   'archive', 'arrow', 'bit64', 'data.table', 'dplyr', 'fs', 'furrr', 'future', 'glue', 'googledrive',
   'here', 'PNADcIBGE', 'purrr', 'rbcb', 'readxl', 'stringr', 'tibble', 'tidyr', 'yaml'
 )
-PACOTES_GRAFICOS <- c('geobr', 'ggplot2', 'ggrepel', 'gt', 'RColorBrewer', 'scales', 'sf', 'showtext', 'sysfonts', 'webshot2')
+PACOTES_GRAFICOS <- c('geobr', 'ggplot2', 'ggrepel', 'gt', 'progressr', 'RColorBrewer', 'scales', 'sf', 'showtext', 'sysfonts')
 PACOTES_MODELOS  <- c('gamlss', 'gamlss.dist', 'quantreg', 'sandwich')
 
 
@@ -162,9 +162,11 @@ etapa_indice <- function(cfg) {
          data.table::uniqueN(base$ano), ' anos (', min(base$ano), ' a ', max(base$ano), ')')
 }
 
-ler_base <- function(cfg) {
+# colunas: NULL lê todas. Pedir só as necessárias economiza memória
+ler_base <- function(cfg, colunas = NULL) {
   if (!file.exists(cfg$arquivos$base)) stop('Base do índice não encontrada: ligue a etapa indice')
-  data.table::setDT(arrow::read_parquet(cfg$arquivos$base))
+  if (is.null(colunas)) return(data.table::setDT(arrow::read_parquet(cfg$arquivos$base)))
+  data.table::setDT(arrow::read_parquet(cfg$arquivos$base, col_select = dplyr::all_of(colunas)))
 }
 
 etapa_resumo <- function(cfg) {
@@ -188,7 +190,8 @@ comparar_edicao <- function(resumo, arquivo, tolerancia = 0.0005) {
 
 etapa_graficos <- function(cfg) {
   exigir_pacotes(PACOTES_GRAFICOS)
-  analyse_mpi(ler_base(cfg), k_ref = cfg$corte_k, cutoffs = cfg$cortes_sensibilidade, dir_out = cfg$pastas$graficos)
+  base <- ler_base(cfg, c('ano', 'uf', 'arranjo_full', 'peso', 'score', names(.w_pnad)))
+  analyse_mpi(base, k_ref = cfg$corte_k, cutoffs = cfg$cortes_sensibilidade, dir_out = cfg$pastas$graficos)
   paste('figuras em', cfg$pastas$graficos)
 }
 
