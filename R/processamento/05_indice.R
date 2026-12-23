@@ -11,6 +11,15 @@
 
 .COR <- c(Br = 1L, Pr = 2L, Pd = 3L, Am = 4L, In = 5L, Nd = 9L)
 
+# Arranjo do domicílio: dezena = tipo, unidade = sexo da pessoa de referência (1 = homem,
+# 2 = mulher). Sem cônjuge nem filhos, separa quem mora sozinho (3) de quem mora com
+# parentes ou não parentes (5). Pensionista e empregado doméstico não contam como companhia
+.arranjo <- function(arranjo_familiar, pessoas_fam) {
+  tipo <- c(SS = 1L, SN = 2L, NN = 3L, NS = 4L)[substr(arranjo_familiar, 2, 3)]
+  tipo <- fifelse(tipo == 3L & pessoas_fam > 1, 5L, unname(tipo))
+  tipo * 10L + fifelse(substr(arranjo_familiar, 1, 1) == 'H', 1L, 2L)
+}
+
 .INICIO_PERIODO <- c(1981, 1995, 2003, 2008, 2015, 2019)
 
 # Rótulos dos códigos. O último período termina no ano mais recente da base
@@ -18,7 +27,7 @@
   fim <- c(1993, 2002, 2007, 2014, 2018, ultimo_ano)
   list(
     sexo_dec    = c('1' = 'Homem', '2' = 'Mulher'),
-    arranjo_dec = c('1' = 'Casal Com', '2' = 'Casal Sem', '3' = 'Unipessoal', '4' = 'Monoparental'),
+    arranjo_dec = c('1' = 'Casal Com', '2' = 'Casal Sem', '3' = 'Unipessoal', '4' = 'Monoparental', '5' = 'Outros'),
     setor_dec   = c('1' = 'Urbano', '2' = 'Rural'),
     area_dec    = c('1' = 'Reg. Metropolitana', '2' = 'Resto da UF'),
     regiao      = c('1' = 'Norte', '2' = 'Nordeste', '3' = 'Sudeste', '4' = 'Sul', '5' = 'Centro-Oeste'),
@@ -27,7 +36,8 @@
     arranjo_full = c('11' = 'Casal Com: Homem',    '12' = 'Casal Com: Mulher',
                      '21' = 'Casal Sem: Homem',    '22' = 'Casal Sem: Mulher',
                      '31' = 'Unipessoal: Homem',   '32' = 'Unipessoal: Mulher',
-                     '41' = 'Monoparental: Homem', '42' = 'Monoparental: Mulher')
+                     '41' = 'Monoparental: Homem', '42' = 'Monoparental: Mulher',
+                     '51' = 'Outros: Homem',       '52' = 'Outros: Mulher')
   )
 }
 
@@ -74,14 +84,13 @@ create_mpi <- function(input_dir, output_file, dict_file,
   
   base[, `:=`(
     sexo_dec    = fifelse(substr(arranjo_familiar, 1, 1) == 'H', 1L, 2L),
-    arranjo_dec = c(SS = 1L, SN = 2L, NN = 3L, NS = 4L)[substr(arranjo_familiar, 2, 3)],
+    arranjo_full = .arranjo(arranjo_familiar, pessoas_fam),
     setor_dec   = fifelse(setor == 'U', 1L, 2L),
     area_dec    = fifelse(area == 'RM', 1L, 2L),
     regiao      = .REGIAO[uf],
     raca        = .COR[raca],
     periodo     = findInterval(ano, .INICIO_PERIODO)
   )]
-  base[, arranjo_full := arranjo_dec * 10L + sexo_dec]
   
   colunas <- c('ano', 'periodo', 'regiao', 'uf', 'setor_dec', 'area_dec',
                'domicilioid', 'psu', 'strata', 'peso',

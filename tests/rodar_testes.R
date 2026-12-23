@@ -172,6 +172,11 @@ for (a in c(1985, 2005, 2020 - 1)) {
 }
 testar('enteado conta como filho em 2016+',        vale(2016, 'arranjo_familiar') == 'HNN' &&
          moradia(morador(2016), morador(2016, v2005 = 6, v2009 = 9))$arranjo_familiar == 'HNS')
+testar('quem mora sozinho é unipessoal, mesmo com empregado; com parente é outros', {
+  a <- function(...) { d <- moradia(...); mpi$.arranjo(d$arranjo_familiar, d$pessoas_fam) }
+  a(morador(2016)) == 31 && a(morador(2016), morador(2016, v2005 = 18)) == 31 && a(morador(2016), morador(2016, v2005 = 12)) == 51 &&
+    a(morador(1985, v0303 = 3), morador(1985, v0305 = 4)) == 52 && a(morador(2005), morador(2005, v0401 = 2)) == 21 &&
+    a(morador(2005, v0302 = 4), morador(2005, v0401 = 3, v8005 = 9)) == 42 })
 testar('parente não é agregado; não parente é',    moradia(morador(2016), morador(2016, v2005 = 10))$agregados == 'N' &&
          moradia(morador(2016), morador(2016, v2005 = 15))$agregados == 'S')
 testar('pensionista e empregado fora da renda per capita', moradia(morador(2016), morador(2016, v2005 = 18))$pessoas_fam == 1)
