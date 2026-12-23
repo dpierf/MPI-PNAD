@@ -14,10 +14,15 @@ ano_novo: ~
 # IBGE relançar um ano (pesos revistos, por exemplo). Ex.: [2024, 2025]
 refazer_anos: []
 
+# Anos cujo dicionário tem mudanças que você já conferiu e aceitou. O pipeline para e lista
+# as mudanças; só depois de ajustar o que for preciso, inclua o ano aqui. Ex.: [2026]
+dicionario_conferido: []
+
 
 # --- O que rodar --------------------------------------------------------------
 
 etapas:
+  testes: true      # confere as regras antes de começar (segundos)
   coleta: true      # lê os arquivos do IBGE que ainda não foram processados
   indice: true      # calcula os indicadores e o MPI-LA, um domicílio por linha
   resumo: true      # tabelas de resultado
@@ -46,6 +51,7 @@ nucleos: 3
 pastas:
   bruto_anual: data/01_raw/pnad
   bruto_continua: data/01_raw/pnadc
+  dicionarios: data/01_raw/pnadc/dicts
   completo: data/02_processed
   filtrado: data/03_filtered
   tabelas: output/tables

@@ -128,15 +128,27 @@ process_pnad <- function(
     
     fs::dir_create(dirname(file_path))
     
-    df_raw <- PNADcIBGE::get_pnadc(
-      year = ano,
-      interview = 1,
-      labels = FALSE,
-      design = FALSE,
-      deflator = FALSE,
-      reload = baixar_de_novo,
-      savedir = dirname(file_path)
-    )
+    zip_local   <- arquivo_local(dirname(file_path), padrao_dados(ano))
+    input_local <- arquivo_local(dirname(file_path), padrao_input(ano))
+
+    if (!baixar_de_novo && !is.null(zip_local) && !is.null(input_local)) {
+      # Com os dois arquivos no computador, não depende do servidor do IBGE
+      if (verbose) message('  Arquivo local: ', basename(zip_local))
+      txt <- utils::unzip(zip_local, exdir = tempfile('pnadc_'))
+      df_raw <- PNADcIBGE::read_pnadc(txt[1], input_local)
+      unlink(dirname(txt[1]), recursive = TRUE)
+    } else {
+      df_raw <- PNADcIBGE::get_pnadc(
+        year = ano,
+        interview = 1,
+        labels = FALSE,
+        design = FALSE,
+        deflator = FALSE,
+        reload = baixar_de_novo,
+        savedir = dirname(file_path)
+      )
+      if (is.null(df_raw)) stop('Não foi possível baixar a PNAD Contínua de ', ano, '. Coloque o .zip e o input_*.txt em ', dirname(file_path))
+    }
     dt_full <- data.table::as.data.table(df_raw)
     data.table::setnames(dt_full, tolower(names(dt_full)))
     

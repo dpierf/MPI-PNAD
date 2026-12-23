@@ -39,8 +39,8 @@ resume_mpi <- function(
   calc_metricas_fixas <- function(grps) {
     dt[, .(
       P0  = weighted.mean(PB | EP, peso, na.rm = TRUE),
-      P1t = weighted.mean(pmax(0, (sm_real/2 - rpc_real) / (sm_real/2)), peso, na.rm = TRUE),
-      P1c = weighted.mean(((sm_real/2 - rpc_real) / (sm_real/2))[PB | EP], 
+      P1t = weighted.mean(pmax(0, 1 - rpc_real / linha_real), peso, na.rm = TRUE),
+      P1c = weighted.mean((1 - rpc_real / linha_real)[PB | EP], 
                           peso[PB | EP], na.rm = TRUE)
     ), by = grps]
   }

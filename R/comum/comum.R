@@ -24,21 +24,32 @@
   ))
 )
 
-# Leva um valor da época a reais de dezembro de 2025: conversão da moeda x IPCA (BCB, série
-# 433) acumulado desde setembro (1981-2015) ou julho (2016-2025). Conferido com os
-# deflatores usados na dissertação (1995-2014)
-.fator_real <- c(
-  '1981' = 0.10623805, '1982' = 0.05248206331, '1983' = 0.02130468924, '1984' = 0.007270188519,
-  '1985' = 0.002254465221, '1986' = 1.037752889, '1987' = 0.2727121099, '1988' = 0.03574182969,
-  '1989' = 2.609227639, '1990' = 0.07663591276, '1992' = 0.001332950106, '1993' = 0.06687716309,
-  '1995' = 6.218275818, '1996' = 5.490180168, '1997' = 5.204065777, '1998' = 5.088720641,
-  '1999' = 4.789246645, '2001' = 4.174388388, '2002' = 3.867645801, '2003' = 3.359010326,
-  '2004' = 3.147924216, '2005' = 2.96870634, '2006' = 2.862856144, '2007' = 2.748881414,
-  '2008' = 2.587172616, '2009' = 2.479484016, '2011' = 2.206747622, '2012' = 2.096027314,
-  '2013' = 1.980026277, '2014' = 1.854887222, '2015' = 1.694066424, '2016' = 1.569817731,
-  '2017' = 1.528376446, '2018' = 1.462775598, '2019' = 1.417113688, '2022' = 1.154608639,
-  '2023' = 1.110281282, '2024' = 1.062487968, '2025' = 1.009727463
+# IPCA mensal (BCB, série 433), completado sozinho a cada ano novo por atualizar_ipca()
+.ipca <- (function(x) stats::setNames(cumprod(1 + x$variacao / 100), x$mes))(
+  data.table::fread(here::here('config', 'ipca.csv'), colClasses = c(mes = 'character'))
 )
+
+# Valores reais são sempre a preços deste mês. Mudá-lo não altera quem é pobre
+.PRECOS_DE <- '2025-12'
+
+# Mês de referência da renda: setembro na PNAD anual, julho na PNAD Contínua
+.mes_referencia <- function(ano) paste0(ano, ifelse(ano <= 2015, '-09', '-07'))
+
+# Quantas unidades da moeda de cada ano valem um real
+.moeda <- function(ano) {
+  data.table::fcase(ano <= 1985, 2.75e12,  # cruzeiro
+                    ano <= 1988, 2.75e9,   # cruzado
+                    ano <= 1992, 2.75e6,   # cruzado novo e cruzeiro
+                    ano == 1993, 2750,     # cruzeiro real
+                    ano >= 1994, 1)        # real
+}
+
+# Leva um valor da época a reais de .PRECOS_DE: conversão da moeda x inflação
+.fator_real <- function(ano) {
+  indice <- .ipca[.mes_referencia(ano)]
+  if (anyNA(indice)) stop('Falta o IPCA de ', paste(ano[is.na(indice)], collapse = ', '), ' em config/ipca.csv', call. = FALSE)
+  unname(.ipca[[.PRECOS_DE]] / indice) / .moeda(ano)
+}
 
 # Período de referência da linha de renda. Em 2012-2019 o salário mínimo real ficou quase
 # estável; a média evita depender de um único ano
@@ -244,14 +255,10 @@
 # período de referência. É a mesma em termos reais em todos os anos (R$ 684 de dez/2025)
 .linha_renda_real <- function(periodo = .periodo_linha) {
   minimo <- .sm_pnad$valor[match(periodo, .sm_pnad$ano)]
-  0.5 * mean(minimo * .fator_real[as.character(periodo)])
+  0.5 * mean(minimo * .fator_real(periodo))
 }
 
-.linha_renda <- function(ano) {
-  fator <- .fator_real[as.character(ano)]
-  if (anyNA(fator)) stop('Sem deflator para ', ano, ': atualize .fator_real em comum.R', call. = FALSE)
-  .linha_renda_real() / unname(fator)
-}
+.linha_renda <- function(ano) .linha_renda_real() / .fator_real(ano)
 
 # Indicadores individuais iguais em todos os anos. 'estudo' = anos de estudo completos
 .educacao <- function(idade, frequenta, estudo, k) {
